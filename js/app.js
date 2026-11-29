@@ -5,12 +5,13 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var now = function () { return Date.now(); };
   var rid = function (n) { var s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); };
+  var MOD = OUH.MOD || null, EXT = OUH.ext || null, PFX = MOD ? MOD.ls : 'ouh.'; // module de contenu (aucun = l'Italie)
   var LS = {
-    get: function (k, d) { try { var v = localStorage.getItem('ouh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem('ouh.' + k, JSON.stringify(v)); } catch (e) { } }
+    get: function (k, d) { try { var v = localStorage.getItem(PFX + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) { } }
   };
 
-  var THEMES = [
+  var THEMES = (MOD ? MOD.themes : [
     { id: 'antique', name: 'Rome antique', emoji: '🏛️', col: '#F2B45C' },
     { id: 'rome', name: 'Rome', emoji: '🛵', col: '#FF9A57' },
     { id: 'vatican', name: 'Vatican', emoji: '🗝️', col: '#FFD35C' },
@@ -20,12 +21,18 @@
     { id: 'moderne', name: 'Italie moderne', emoji: '🇮🇹', col: '#7FD98B' },
     { id: 'economie', name: 'Éco & chiffres', emoji: '📈', col: '#9CC4FF' },
     { id: 'dolcevita', name: 'Dolce vita', emoji: '🍕', col: '#FF8B80' }
-  ].filter(function (t) { return OUH.Q.some(function (q) { return q.t === t.id; }); });
+  ]).filter(function (t) { return OUH.Q.some(function (q) { return q.t === t.id; }); });
+  var PLAYT = THEMES.filter(function (t) { return !t.boss; }), allT = function () { return PLAYT.map(function (t) { return t.id; }); };
   var THEME = {}; THEMES.forEach(function (t) { THEME[t.id] = t; });
-  var DIFF = ['', 'Facile', 'Moyen', 'Difficile'], STARS = ['', '★☆☆', '★★☆', '★★★'];
+  var DIFF = MOD ? MOD.diff : ['', 'Facile', 'Moyen', 'Difficile'], STARS = ['', '★☆☆', '★★☆', '★★★'];
   var BUILTIN = { ali: 'Ali', simo: 'Simo', mona: 'Mona' }, ORDER = ['ali', 'simo', 'mona'];
   var EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🐵', '🦄', '🐯', '🐨', '🐙', '🦉', '🤠', '😎'];
-  var VERSION = 8, REVEAL_MAX = 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
+  var VERSION = 9, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
+
+  var DUR = MOD ? MOD.dur : 20, DURS = MOD ? MOD.durs : [[12, '12 s ⚡'], [20, '20 s'], [30, '30 s 🧘']];
+  var SR = MOD ? MOD.sr : null; // répétition espacée : délais (en minutes) avant qu'une question ratée revienne, puis après chaque réussite
+  var FMT = { vf: '⚖️ Vrai ou faux ?', relier: '🧩 À relier', ordre: '🔢 Dans l\'ordre', founder: '🎤 La bonne question', pitch: '🚩 Repère l\'erreur', debat: '🥊 Deux experts', odg: '📏 Ordre de grandeur' };
+  var NAME = MOD ? MOD.title : 'Ouhmitalie', MODTAG = MOD ? '<span class="modtag">' + MOD.short + '</span>' : '';
 
   var qp = new URLSearchParams(location.search);
   var room = ((location.hash.match(/salon=([A-Za-z0-9]{3,12})/) || [])[1] || qp.get('salon') || 'OUHMI').toUpperCase();
@@ -230,7 +237,46 @@
     if (my.ans[g.qi]) return { ph: 'wait', left: Math.max(0, at + dur - t) };
     return { ph: 'ask', left: Math.max(0, at + dur - t) };
   }
-  function order(qi) { return shuffle([0, 1, 2, 3], rng(g.gid + ':' + qi)); }
+  function order(qi) {
+    var q = OUH.byId[g.qs[qi]];
+    if (q.f === 'vf') return q.a[0] === 'Vrai' ? [0, 1] : [1, 0]; // toujours « Vrai » puis « Faux »
+    return shuffle([0, 1, 2, 3], rng(g.gid + ':' + qi));
+  }
+  function isRv(qi) { return !!(g && g.rv && g.rv.indexOf(qi) >= 0); } // question qui revient en révision : on l'affiche reformulée
+  function solution(q) { // la bonne réponse, en clair
+    if (q.f === 'relier') return q.p.map(function (x) { return x[0] + ' → ' + x[1]; }).join(' · ');
+    if (q.f === 'ordre') return q.a.join(' → ');
+    return q.a[0];
+  }
+  function perm(n, seed) { // mélange identique pour tous, jamais dans l'ordre de la solution
+    var idx = [], i; for (i = 0; i < n; i++) idx.push(i);
+    var r = shuffle(idx, rng(seed));
+    if (r.every(function (x, j) { return x === j; })) r.push(r.shift());
+    return r;
+  }
+  function pz(qi) { var k = g.gid + ':' + qi; if (!ui.pz || ui.pz.k !== k) ui.pz = { k: k, sel: [], links: {}, cur: 0 }; return ui.pz; }
+  function puzzleHTML(q, qi, reveal, locked) { // « remettre dans l'ordre » et « relier » : on manipule, puis on valide
+    var st = pz(qi), dis = locked ? ' disabled' : '', L = 'ABCD', n, h;
+    if (q.f === 'ordre') {
+      n = q.a.length;
+      if (reveal) return q.a.map(function (t, i) { return '<div class="ans good pzr"><span class="letter">' + (i + 1) + '</span><span class="txt">' + esc(t) + '</span></div>'; }).join('');
+      h = perm(n, g.gid + ':' + qi).map(function (c, i) {
+        var pos = st.sel.indexOf(c);
+        return '<button class="ans a' + i + (pos >= 0 ? ' sel' : '') + '" data-act="pz" data-i="' + c + '"' + dis + '><span class="letter">' + (pos >= 0 ? pos + 1 : '') + '</span><span class="txt">' + esc(q.a[c]) + '</span></button>';
+      }).join('');
+      if (!locked) h += '<button class="btn primary pzok" data-act="pzok"' + (st.sel.length === n ? '' : ' disabled') + '><span>' + (st.sel.length === n ? 'Valider cet ordre' : 'Touche les étiquettes dans l\'ordre · ' + st.sel.length + '/' + n) + '</span></button>';
+      return h;
+    }
+    n = q.p.length;
+    if (reveal) return q.p.map(function (x, i) { return '<div class="ans good pzr"><span class="letter">' + L[i] + '</span><span class="txt"><b>' + esc(x[0]) + '</b> → ' + esc(x[1]) + '</span></div>'; }).join('');
+    var back = {}, left = '', right = '', done = 0, i;
+    for (i = 0; i < n; i++) if (st.links[i] != null) { back[st.links[i]] = i; done++; }
+    for (i = 0; i < n; i++) left += '<button class="ans' + (st.links[i] != null ? ' sel' : '') + (!locked && st.cur === i ? ' cur' : '') + '" data-act="pz" data-side="l" data-i="' + i + '"' + dis + '><span class="letter">' + L[i] + '</span><span class="txt">' + esc(q.p[i][0]) + '</span></button>';
+    perm(n, g.gid + ':' + qi).forEach(function (c) { right += '<button class="ans' + (back[c] != null ? ' sel' : '') + '" data-act="pz" data-side="r" data-i="' + c + '"' + dis + '><span class="letter">' + (back[c] != null ? L[back[c]] : '') + '</span><span class="txt">' + esc(q.p[c][1]) + '</span></button>'; });
+    h = '<div class="pzcols"><div>' + left + '</div><div>' + right + '</div></div>';
+    if (!locked) h += '<button class="btn primary pzok" data-act="pzok"' + (done === n ? '' : ' disabled') + '><span>' + (done === n ? 'Valider mes paires' : 'Une lettre, puis sa moitié · ' + done + '/' + n) + '</span></button>';
+    return h;
+  }
   function isX2(i) { return !!(g && g.x2 && g.x2.indexOf(i) >= 0); } // « question double » tirée au sort au lancement
 
   function scoreOf(pid, upto) {
@@ -274,7 +320,10 @@
       if (memo[id] == null) { var n = st.v[id] || 0; others.forEach(function (s) { n += seenBy(s, id); }); memo[id] = n; }
       return memo[id];
     };
-    if (cfg.mode === 'revise') return shuffle(missed()).slice(0, cfg.n);
+    if (cfg.mode === 'revise') {
+      if (!SR) return shuffle(missed()).slice(0, cfg.n);
+      return pickFrom(missed().map(function (id) { return OUH.byId[id]; }), cfg.n, function () { return 0; }, {}).map(function (q) { return q.id; }); // thèmes mélangés
+    }
     var pool = OUH.Q.filter(function (q) { return cfg.themes.indexOf(q.t) >= 0; }), n = cfg.n, plan;
     if (cfg.diff === 'prog') { var hard = Math.max(1, Math.round(n * 0.3)), mid = Math.round(n * 0.3); plan = [n - mid - hard, mid, hard]; }
     else if (cfg.diff === 'mix') { plan = [Math.ceil(n / 3), Math.ceil(n / 3), n - 2 * Math.ceil(n / 3)]; }
@@ -294,21 +343,31 @@
       var best = 0; fresh.forEach(function (f, i) { if (Math.abs(f.d - q.d) < Math.abs(fresh[best].d - q.d)) best = i; });
       return fresh.splice(best, 1)[0];
     });
+    if (SR && cfg.mode === 'quick') { // une partie rapide ramène jusqu'à deux questions ratées dont l'heure de révision est venue
+      shuffle(missed()).filter(function (id) { return !used[id]; }).slice(0, 2).forEach(function (id, i) { if (all.length > 4) all[all.length - 1 - i] = OUH.byId[id]; });
+    }
     if (cfg.diff === 'mix') all = shuffle(all); else all.sort(function (a, b) { return a.d - b.d; });
     return all.map(function (q) { return q.id; });
   }
-  function missed() { var st = stats(my.pid); return Object.keys(st.q).filter(function (id) { return OUH.byId[id] && st.q[id][2] === 0; }); }
+  function missed() { // questions à revoir maintenant
+    var st = stats(my.pid), t = now();
+    if (SR) return Object.keys(st.sr || {}).filter(function (id) { return OUH.byId[id] && st.sr[id][1] <= t; });
+    return Object.keys(st.q).filter(function (id) { return OUH.byId[id] && st.q[id][2] === 0; });
+  }
+  function reviseMin() { return SR ? 1 : 3; }
 
   /* ---------- actions de jeu ---------- */
   function launch(cfg, sure) {
     var I = info();
     if (!sure && I.ph !== 'none' && I.ph !== 'end') { ask('Partie en cours', 'Une partie est déjà en cours. En lancer une nouvelle pour tout le monde ?', 'Nouvelle partie', function () { launch(cfg, true); }); return; }
-    var qs = pickQuestions(cfg);
-    if (qs.length < 3) { toast('Pas assez de questions avec ces réglages.'); return; }
+    var qs = cfg.ids || pickQuestions(cfg); // cfg.ids : liste imposée (tests)
+    if (qs.length < (cfg.mode === 'revise' ? reviseMin() : 3)) { toast('Pas assez de questions avec ces réglages.'); return; }
     var t = now(), roster = [my.pid].concat(Object.keys(players).filter(online));
     var idx = []; for (var i = 1; i < qs.length; i++) idx.push(i); // une question double toutes les 5 questions environ, jamais la première
     var x2 = shuffle(idx).slice(0, Math.max(1, Math.round(qs.length / 5))).sort(function (a, b) { return a - b; });
     var m = { gid: rid(8), x2: x2, no: ((g && g.no) || 0) + 1, seq: 1, by: my.pid, bd: dev, ts: t, st: 'play', cfg: { mode: cfg.mode, themes: cfg.themes, diff: cfg.diff, n: qs.length, dur: cfg.dur }, qs: qs, roster: roster, qi: 0, at: t + 5000 };
+    if (cfg.sg) m.cfg.sg = cfg.sg; // étape du parcours
+    if (SR) { var dueNow = missed(); m.rv = []; qs.forEach(function (id, i) { if (cfg.mode === 'revise' || dueNow.indexOf(id) >= 0) m.rv.push(i); }); }
     g = null; acceptGame(m); net.publish('g', null, m);
     closeSheet(); SFX.go(); tick();
   }
@@ -354,6 +413,12 @@
       var e = st.q[qid] || [0, 0, 0];
       e[0]++; if (a.c === 0) { e[1]++; e[2] = 1; } else e[2] = 0;
       st.q[qid] = e;
+      if (SR) { // ratée : elle reviendra bientôt ; réussie alors qu'elle était en révision : elle reviendra plus tard, puis plus du tout
+        st.sr = st.sr || {};
+        var box = st.sr[qid] ? st.sr[qid][0] + 1 : 0;
+        if (a.c !== 0) st.sr[qid] = [0, now() + SR[0] * 60000];
+        else if (st.sr[qid]) { if (box >= SR.length) delete st.sr[qid]; else st.sr[qid] = [box, now() + SR[box] * 60000]; }
+      }
       if (a.c === 0) { SFX.ok(); buzz(40); } else { SFX.bad(); buzz([60, 60, 120]); }
     }
     LS.set('st.' + my.pid, st);
@@ -367,6 +432,7 @@
     st.xp += sc.total; st.games++; st.best = Math.max(st.best, sc.best);
     var won = rk.length > 1 && rk[0].pid === my.pid && sc.total > 0;
     if (won) st.wins++;
+    if (g.cfg.sg) { st.path = st.path || {}; st.path[g.cfg.sg] = Math.max(st.path[g.cfg.sg] || 0, sc.ok); } // parcours : meilleur score de l'étape
     st.done.push(g.gid); st.done = st.done.slice(-40);
     LS.set('st.' + my.pid, st);
     var after = OUH.rankIndex(st.xp);
@@ -399,6 +465,22 @@
   var lock = null;
   function wake() { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () { }); } catch (e) { } }
 
+  /* ---------- outils offerts aux écrans d'un module (OUH.ext) ---------- */
+  var X = {
+    ui: ui, esc: esc, fmt: fmt, lire: lire, SFX: SFX, buzz: buzz, shuffle: shuffle, now: now, THEMES: THEMES, PLAYT: PLAYT, THEME: THEME, DIFF: DIFF, DUR: DUR, SR: SR,
+    me: function () { return my; }, stats: function () { return stats(my.pid); }, due: function () { return missed(); },
+    save: function (st) { LS.set('st.' + my.pid, st); },
+    gain: function (st, pts) { // des lires gagnées hors partie (fiches, réunions, pitchs) : même passeport, mêmes rangs
+      var before = OUH.rankIndex(st.xp); st.xp += pts; LS.set('st.' + my.pid, st);
+      var after = OUH.rankIndex(st.xp);
+      if (after > before) { my.cos = OUH.RANKS[after].id; prefs.cos[my.pid] = my.cos; LS.set('prefs', prefs); toast('🎉 Nouveau rang : ' + OUH.RANKS[after].name + ' !'); }
+      my.xp = st.xp; pushMe();
+    },
+    go: function (name) { ui.screen = name; layout = ''; tick(); },
+    launch: function (cfg) { launch(cfg); }, tick: function () { tick(); }, toast: function (m) { toast(m); }, ask: function (a, b, c, d) { ask(a, b, c, d); }, confetti: function () { confetti(); },
+    bob: bob, netChip: function () { return netChip(); }
+  };
+
   /* ---------- rendu ---------- */
   var app = $('#app'), cache = {}, layout = '';
   var pressAt = 0; // un doigt ou la souris est en train d'appuyer : on ne redessine pas sous lui, sinon le clic est perdu
@@ -425,9 +507,9 @@
         (custom(pid) ? '<span class="del" data-act="del" data-pid="' + pid + '" title="Supprimer">✕</span>' : '') + '</button>';
     }).join('');
     return [
-      ['hero', 'hero', '<img class="logo" src="assets/logo.svg" alt="Ouhmitalie"><p class="tagline">Qui veut gagner des millions… <b>de lires</b> ?</p>'],
+      ['hero', 'hero', '<img class="logo" src="assets/logo.svg" alt="Ouhmitalie">' + (MOD ? '<p class="tagline">' + MOD.tagline + '</p>' : '<p class="tagline">Qui veut gagner des millions… <b>de lires</b> ?</p>')],
       ['pick', 'panel', '<h2>Qui es-tu ?</h2><div class="pick-grid">' + cards + '<button class="pick add" data-act="add"><span class="plus">＋</span><b>Ajouter</b><small>un joueur</small></button></div>'],
-      ['foot', 'foot', '<span>Salon <b>' + esc(room) + '</b></span>' + netChip() + '<button class="link" data-act="room">Changer de salon</button><span class="ver">version ' + VERSION + '</span>']
+      ['foot', 'foot', '<span>Salon <b>' + esc(room) + '</b></span>' + netChip() + '<button class="link" data-act="room">Changer de salon</button>' + '<a class="link" href="' + (MOD ? MOD.back[0] : 'ia.html') + '">' + (MOD ? MOD.back[1] : '🤖 Module IA') + '</a>' + '<span class="ver">version ' + VERSION + '</span>']
     ];
   }
 
@@ -442,8 +524,9 @@
     var banner = I.ph === 'other' ? '<div class="banner"><span>🎬 Une partie est en cours (question ' + (g.qi + 1) + '/' + g.qs.length + ')</span><button class="btn small" data-act="join">Rejoindre</button></div>' : '';
     var pct = nx ? Math.round(100 * (st.xp - r.xp) / (nx.xp - r.xp)) : 100, nm = missed().length;
     return [
-      ['top', 'top', '<img class="logo-s" src="assets/logo.svg" alt="Ouhmitalie"><span class="grow"></span>' + netChip() + '<button class="icon" data-act="sound" aria-label="Son">' + (prefs.sound ? '🔊' : '🔇') + '</button>'],
+      ['top', 'top', '<img class="logo-s" src="assets/logo.svg" alt="Ouhmitalie">' + MODTAG + '<span class="grow"></span>' + netChip() + '<button class="icon" data-act="sound" aria-label="Son">' + (prefs.sound ? '🔊' : '🔇') + '</button>'],
       ['stage', 'stage', '<div class="actors n' + Math.min(pids.length, 5) + '">' + stage + '</div>' + hint + banner],
+      EXT && EXT.lobby ? ['go', 'actions', EXT.lobby(X)] :
       ['go', 'actions',
         '<button class="btn big primary" data-act="quick"><span>⚡ Partie rapide</span><small>10 questions · tous les thèmes · de plus en plus dur</small></button>' +
         '<div class="row"><button class="btn" data-act="custom"><span>🎛️ Sur mesure</span><small>thèmes, niveau, durée</small></button>' +
@@ -478,47 +561,54 @@
     if (I.ph === 'count') {
       return [bar, ['count', 'count',
         '<p class="count-q">' + (qi === 0 ? 'Prêts ? ' : '') + 'Question <b>' + (qi + 1) + '</b>/' + n + '</p>' +
-        '<div class="count-card" style="--c:' + th.col + '"><span class="big-emo">' + th.emoji + '</span><b>' + th.name + '</b><span>' + STARS[q.d] + ' ' + DIFF[q.d] + ' · ' + lire(100 * q.d) + '</span></div>' +
+        '<div class="count-card" style="--c:' + th.col + '"><span class="big-emo">' + th.emoji + '</span><b>' + th.name + '</b><span>' + STARS[q.d] + ' ' + DIFF[q.d] + ' · ' + lire(100 * q.d) + '</span>' + (FMT[q.f] ? '<span class="fmt">' + FMT[q.f] + '</span>' : '') + '</div>' +
         (dbl ? '<div class="x2flag">⭐ Question double ×2</div>' : '') +
         '<div class="count-n" id="cnt"></div>'], strip];
     }
-    var reveal = I.ph === 'reveal', LET = 'ABCD';
-    var who = {};
+    var reveal = I.ph === 'reveal', LET = 'ABCD', rv = isRv(qi), text = rv && q.v ? q.v : q.q;
+    var who = {}, answers, acls = 'answers', puzzle = q.f === 'ordre' || q.f === 'relier';
     if (reveal) gamePids().forEach(function (p) { var a = ansOf(p, qi); if (a && a.c >= 0) (who[a.c] = who[a.c] || []).push(p); });
-    var answers = order(qi).map(function (c, i) {
-      var cls = 'ans a' + i;
-      if (mine && mine.c === c) cls += ' sel';
-      if (reveal) cls += c === 0 ? ' good' : (mine && mine.c === c ? ' bad' : ' dim');
-      var lock = reveal || mine;
-      return '<button class="' + cls + '" data-act="ans" data-c="' + c + '"' + (lock ? ' disabled' : '') + '><span class="letter">' + LET[i] + '</span><span class="txt">' + esc(q.a[c]) + '</span>' +
-        (who[c] ? '<span class="who">' + who[c].map(function (p) { return mini(p); }).join('') + '</span>' : '') + '</button>';
-    }).join('');
-    var meta = '<p class="meta">' + th.emoji + ' ' + th.name + ' · ' + DIFF[q.d] + ' · ' + lire(100 * q.d) + ' · ' + (qi + 1) + '/' + n + (dbl ? ' <span class="x2tag">⭐ compte double</span>' : '') + '</p>';
+    if (puzzle) { answers = puzzleHTML(q, qi, reveal, !!(reveal || mine)); acls += ' pz pz-' + q.f; }
+    else {
+      answers = order(qi).map(function (c, i) {
+        var cls = 'ans a' + i;
+        if (mine && mine.c === c) cls += ' sel';
+        if (reveal) cls += c === 0 ? ' good' : (mine && mine.c === c ? ' bad' : ' dim');
+        var lock = reveal || mine;
+        return '<button class="' + cls + '" data-act="ans" data-c="' + c + '"' + (lock ? ' disabled' : '') + '><span class="letter">' + (q.f === 'vf' ? (q.a[c] === 'Vrai' ? '✓' : '✗') : LET[i]) + '</span><span class="txt">' + esc(q.a[c]) + '</span>' +
+          (who[c] ? '<span class="who">' + who[c].map(function (p) { return mini(p); }).join('') + '</span>' : '') + '</button>';
+      }).join('');
+      if (q.f === 'vf') acls += ' vf'; else if (q.a.some(function (x) { return x.length > 46; })) acls += ' long';
+    }
+    var meta = '<p class="meta">' + th.emoji + ' ' + th.name + ' · ' + DIFF[q.d] + ' · ' + (FMT[q.f] || lire(100 * q.d)) + ' · ' + (qi + 1) + '/' + n + (rv ? ' · 🔁 révision' : '') + (dbl ? ' <span class="x2tag">⭐ compte double</span>' : '') + '</p>';
     var under, next = '';
     if (reveal) {
       var per = scoreOf(my.pid, qi).per[qi] || { ok: false }, res;
       if (per.ok) res = '<div class="result good"><b>✓ Bravo ! +' + lire(per.pts) + '</b><small>' + per.base + (per.speed ? ' + ' + per.speed + ' rapidité' : '') + (per.streak ? ' + ' + per.streak + ' série 🔥' : '') + (per.x2 ? ' — question double : ×2 !' : '') + '</small></div>';
       else if (!mine || mine.c === -2) res = '<div class="result bad"><b>👀 Tu regardes cette question</b></div>';
-      else res = '<div class="result bad"><b>' + (mine.c < 0 ? '⏰ Trop tard !' : '✗ Raté !') + '</b><small>La bonne réponse : ' + esc(q.a[0]) + '</small></div>';
+      else res = '<div class="result bad"><b>' + (mine.c < 0 ? '⏰ Trop tard !' : '✗ Raté !') + '</b>' + (puzzle ? '' : '<small>La bonne réponse : ' + esc(q.a[0]) + '</small>') + '</div>';
       var rdy = my.rdy >= qi, waiting = notReady().map(nameOf);
       var auto = Math.max(0, Math.ceil((REVEAL_MAX - (now() - (ui.rev[g.gid + ':' + g.seq] || now()))) / 1000));
-      under = res + '<div class="fact"><b>💡 Le savais-tu ?</b><p>' + esc(q.e) + '</p></div>';
-      next = rdy ? '<p class="waitmsg">👍 On attend ' + esc(waiting.join(', ') || '…') + ' <small>(suite auto dans ' + auto + ' s)</small></p>'
+      under = res + '<div class="fact"><b>' + (MOD ? '💡 L\'explication' : '💡 Le savais-tu ?') + '</b><p>' + esc(q.e) + '</p></div>' +
+        (q.r ? '<div class="fact say"><b>💬 Comment le dire en réunion</b><p>« ' + esc(q.r) + ' »</p></div>' : '') +
+        (MOD && q.gl && MOD.grilles[q.gl] ? '<p class="fil">🧵 Fil rouge : ' + MOD.grilles[q.gl] + '</p>' : '');
+      next = rdy ? '<p class="waitmsg">👍 On attend ' + esc(waiting.join(', ') || '…') + (auto < 60 ? ' <small>(suite auto dans ' + auto + ' s)</small>' : '') + '</p>'
         : '<button class="btn big primary" data-act="ready"><span>' + (qi + 1 >= n ? 'Voir le classement 🏆' : 'Question suivante ➜') + '</span></button>';
     } else if (mine) {
       under = '<p class="waitmsg">🔒 Réponse verrouillée — on attend les autres…</p>';
     } else {
       under = dbl ? '<p class="x2hint">⭐ Question double : les points comptent ×2 !</p>' : '';
     }
+    var qcls = text.length > 150 ? ' longq' : '';
     if (reveal) return [bar,
-      ['q' + qi + 'r', 'play compact', '<h1 class="qcard">' + esc(q.q) + '</h1>'],
-      ['a' + qi + 'r', 'answers revealed', answers],
+      ['q' + qi + 'r', 'play compact' + qcls, '<h1 class="qcard">' + esc(text) + '</h1>'],
+      ['a' + qi + 'r', acls + ' revealed', answers],
       ['u' + qi + 'r', 'under', under],
       ['n' + qi, 'next', next],
       strip];
     return [bar,
-      ['q' + qi, 'play', meta + '<div class="timer" id="timer"><span class="tbar"><i></i></span><b></b></div><h1 class="qcard">' + esc(q.q) + '</h1>'],
-      ['a' + qi, 'answers', answers],
+      ['q' + qi, 'play' + qcls, meta + '<div class="timer" id="timer"><span class="tbar"><i></i></span><b></b></div><h1 class="qcard">' + esc(text) + '</h1>'],
+      ['a' + qi, acls, answers],
       ['u' + qi, 'under', under],
       strip];
   }
@@ -549,13 +639,13 @@
     var mine = scoreOf(my.pid, g.qi).per;
     var review = g.qs.slice(0, g.cut ? g.qi + 1 : n).map(function (id, i) {
       var q = OUH.byId[id], p = mine[i], th = THEME[q.t] || { emoji: '' };
-      return '<li class="' + (p && p.ok ? 'ok' : 'ko') + '"><p class="rq">' + (p && p.ok ? '✓' : '✗') + ' ' + th.emoji + ' ' + esc(q.q) + '</p><p class="ra">' + esc(q.a[0]) + '</p><p class="re">' + esc(q.e) + '</p></li>';
+      return '<li class="' + (p && p.ok ? 'ok' : 'ko') + '"><p class="rq">' + (p && p.ok ? '✓' : '✗') + ' ' + th.emoji + ' ' + esc(q.q) + '</p><p class="ra">' + esc(solution(q)) + '</p><p class="re">' + esc(q.e) + '</p>' + (q.r ? '<p class="rr">💬 « ' + esc(q.r) + ' »</p>' : '') + '</li>';
     }).join('');
     return [
-      ['etop', 'top', '<img class="logo-s" src="assets/logo.svg" alt="Ouhmitalie"><span class="grow"></span>' + netChip()],
+      ['etop', 'top', '<img class="logo-s" src="assets/logo.svg" alt="Ouhmitalie">' + MODTAG + '<span class="grow"></span>' + netChip()],
       ['pod', 'endpod', '<h1>' + (g.cut ? 'Partie arrêtée' : 'Classement final') + '</h1><div class="podium n' + top.length + intro + '">' + podium + '</div>' + rest],
       ['aw', 'endinfo', '<div class="endinfo-in' + intro + '">' + awards + gain + '</div>'],
-      ['again', 'actions', '<button class="btn big primary" data-act="again"><span>🔁 Rejouer</span><small>mêmes réglages, nouvelles questions</small></button><button class="btn" data-act="lobby"><span>Retour au salon</span></button>'],
+      ['again', 'actions', (EXT && EXT.endInfo ? EXT.endInfo(X, g) : '') + '<button class="btn big primary" data-act="again"><span>🔁 Rejouer</span><small>mêmes réglages, nouvelles questions</small></button><button class="btn" data-act="lobby"><span>Retour au salon</span></button>'],
       ['rev', 'panel', '<details class="review"><summary>📚 Revoir les questions et les explications</summary><ol>' + review + '</ol></details>']
     ];
   }
@@ -594,15 +684,15 @@
   }
   function seg(name, opts, val) { return '<div class="seg">' + opts.map(function (o) { return '<button data-act="set" data-k="' + name + '" data-v="' + o[0] + '" class="' + (String(o[0]) === String(val) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   function sheetCustom() {
-    var c = ui.cfg = ui.cfg || { themes: THEMES.map(function (t) { return t.id; }), diff: 'prog', n: 10, dur: 20 };
+    var c = ui.cfg = ui.cfg || { themes: allT(), diff: 'prog', n: 10, dur: DUR };
     c.themes = c.themes.filter(function (t) { return THEME[t]; });
     var count = OUH.Q.filter(function (q) { return c.themes.indexOf(q.t) >= 0 && (typeof c.diff !== 'number' || q.d === c.diff); }).length;
     openSheet('<h2>🎛️ Partie sur mesure</h2>' +
-      '<label>Thèmes <button class="link" data-act="allthemes">' + (c.themes.length === THEMES.length ? 'aucun' : 'tous') + '</button></label><div class="chips">' +
-      THEMES.map(function (t) { var on = c.themes.indexOf(t.id) >= 0; return '<button class="chip pickable' + (on ? ' on' : '') + '" style="--c:' + t.col + '" data-act="theme" data-t="' + t.id + '">' + t.emoji + ' ' + t.name + '</button>'; }).join('') + '</div>' +
-      '<label>Niveau</label>' + seg('diff', [['prog', '📈 Progressif'], ['mix', '🎲 Mélangé'], [1, 'Facile'], [2, 'Moyen'], [3, 'Difficile']], c.diff) +
+      '<label>Thèmes <button class="link" data-act="allthemes">' + (c.themes.length === PLAYT.length ? 'aucun' : 'tous') + '</button></label><div class="chips">' +
+      PLAYT.map(function (t) { var on = c.themes.indexOf(t.id) >= 0; return '<button class="chip pickable' + (on ? ' on' : '') + '" style="--c:' + t.col + '" data-act="theme" data-t="' + t.id + '">' + t.emoji + ' ' + t.name + '</button>'; }).join('') + '</div>' +
+      '<label>Niveau</label>' + seg('diff', [['prog', '📈 Progressif'], ['mix', '🎲 Mélangé'], [1, DIFF[1]], [2, DIFF[2]], [3, DIFF[3]]], c.diff) +
       '<label>Nombre de questions</label>' + seg('n', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], c.n) +
-      '<label>Temps par question</label>' + seg('dur', [[12, '12 s ⚡'], [20, '20 s'], [30, '30 s 🧘']], c.dur) +
+      '<label>Temps par question</label>' + seg('dur', DURS, c.dur) +
       '<button class="btn big primary" data-act="golaunch"' + (count < 3 ? ' disabled' : '') + '><span>C\'est parti !</span><small>' + count + ' questions disponibles</small></button>');
   }
   function sheetAdd() {
@@ -629,7 +719,7 @@
     setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 400); }, 3200);
   }
   function confetti() {
-    var fx = $('#fx'), bits = ['🍕', '🎉', '⭐', '🇮🇹', '🍝', '🏛️', '🎭'], h = '';
+    var fx = $('#fx'), bits = MOD ? MOD.confetti : ['🍕', '🎉', '⭐', '🇮🇹', '🍝', '🏛️', '🎭'], h = '';
     for (var i = 0; i < 28; i++) h += '<span style="left:' + Math.random() * 100 + '%;animation-delay:' + (Math.random() * 1.2).toFixed(2) + 's;animation-duration:' + (2.2 + Math.random() * 1.8).toFixed(2) + 's;font-size:' + (18 + Math.random() * 20).toFixed(0) + 'px">' + bits[i % bits.length] + '</span>';
     fx.innerHTML = h; setTimeout(function () { fx.innerHTML = ''; }, 5000);
   }
@@ -683,6 +773,7 @@
     }
     else if (ui.screen === 'end') paint(viewEnd());
     else if (ui.screen === 'passport') paint(viewPassport());
+    else if (EXT && EXT.screens[ui.screen]) paint(EXT.screens[ui.screen](X));
     else paint(viewLobby(I));
   }
 
@@ -722,7 +813,7 @@
         break;
       case 'share':
         var url = location.origin + location.pathname + (room === 'OUHMI' ? '' : '#salon=' + room);
-        if (navigator.share) navigator.share({ title: 'Ouhmitalie', text: 'Rejoins-moi sur Ouhmitalie !', url: url }).catch(function () { });
+        if (navigator.share) navigator.share({ title: NAME, text: 'Rejoins-moi sur ' + NAME + ' !', url: url }).catch(function () { });
         else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Lien copié !'); }, function () { toast(url); });
         else openSheet('<h2>Lien à partager</h2><input id="sharelink" readonly value="' + esc(url) + '"><button class="btn" data-act="close"><span>Fermer</span></button>');
         break;
@@ -746,22 +837,38 @@
       case 'passport': ui.screen = 'passport'; layout = ''; tick(); break;
       case 'lobby': ui.screen = 'lobby'; tick(); break;
       case 'cos': my.cos = el.dataset.cos; prefs.cos[my.pid] = my.cos; LS.set('prefs', prefs); pushMe(); SFX.tap(); tick(); break;
-      case 'quick': launch({ mode: 'quick', themes: THEMES.map(function (t) { return t.id; }), diff: 'prog', n: 10, dur: 20 }); break;
+      case 'quick': launch({ mode: 'quick', themes: allT(), diff: 'prog', n: 10, dur: DUR }); break;
       case 'custom': sheetCustom(); break;
-      case 'revise': launch({ mode: 'revise', themes: [], diff: 'mix', n: 10, dur: 20 }); break;
+      case 'revise': launch({ mode: 'revise', themes: [], diff: 'mix', n: 10, dur: DUR }); break;
+      case 'go': ui.screen = el.dataset.s; layout = ''; SFX.tap(); tick(); break;
+      case 'pz':
+        var pq = OUH.byId[g.qs[g.qi]], ps = pz(g.qi), pi = +el.dataset.i;
+        if (pq.f === 'ordre') { var pa = ps.sel.indexOf(pi); if (pa >= 0) ps.sel.splice(pa, 1); else ps.sel.push(pi); }
+        else if (el.dataset.side === 'l') { delete ps.links[pi]; ps.cur = pi; }
+        else {
+          var owner = null; Object.keys(ps.links).forEach(function (l) { if (ps.links[l] === pi) owner = +l; });
+          if (owner != null) { delete ps.links[owner]; ps.cur = owner; } // déjà reliée : on défait la paire
+          else if (ps.cur != null) { ps.links[ps.cur] = pi; ps.cur = null; for (var pl = 0; pl < pq.p.length; pl++) if (ps.links[pl] == null) { ps.cur = pl; break; } }
+        }
+        SFX.tap(); tick(); break;
+      case 'pzok':
+        var zq = OUH.byId[g.qs[g.qi]], zs = pz(g.qi);
+        var zok = zq.f === 'ordre' ? (zs.sel.length === zq.a.length && zs.sel.every(function (x, j) { return x === j; })) : zq.p.every(function (x, j) { return zs.links[j] === j; });
+        SFX.tap(); buzz(15); answer(zok ? 0 : 1); tick(); break;
       case 'theme':
         var i = ui.cfg.themes.indexOf(el.dataset.t); if (i >= 0) ui.cfg.themes.splice(i, 1); else ui.cfg.themes.push(el.dataset.t);
         sheetCustom(); break;
-      case 'allthemes': ui.cfg.themes = ui.cfg.themes.length === THEMES.length ? [] : THEMES.map(function (t) { return t.id; }); sheetCustom(); break;
+      case 'allthemes': ui.cfg.themes = ui.cfg.themes.length === PLAYT.length ? [] : allT(); sheetCustom(); break;
       case 'set': var v = el.dataset.v; ui.cfg[el.dataset.k] = /^\d+$/.test(v) ? +v : v; sheetCustom(); break;
       case 'golaunch': LS.set('cfg', ui.cfg); launch({ mode: 'custom', themes: ui.cfg.themes.slice(), diff: ui.cfg.diff, n: ui.cfg.n, dur: ui.cfg.dur }); break;
-      case 'again': launch(g.cfg.mode === 'revise' && missed().length < 3 ? { mode: 'quick', themes: THEMES.map(function (t) { return t.id; }), diff: 'prog', n: 10, dur: 20 } : g.cfg); break;
+      case 'again': launch(g.cfg.mode === 'revise' && missed().length < reviseMin() ? { mode: 'quick', themes: allT(), diff: 'prog', n: 10, dur: DUR } : g.cfg); break;
       case 'join':
         if (g && g.st === 'play') { var jat = gameTime(g); my.gid = g.gid; my.ans = []; my.rdy = -1; my.rec = null; if (jat == null || now() >= jat) my.ans[g.qi] = { c: -2, t: 0 }; pushMe(); tick(); }
         break;
       case 'stop': stopGame(); break;
       case 'ans': SFX.tap(); buzz(15); answer(+el.dataset.c); tick(); break;
       case 'ready': my.rdy = g.qi; pushMe(); SFX.tap(); tick(); break;
+      default: if (EXT && EXT.acts[act]) EXT.acts[act](el, X);
     }
   }
   document.addEventListener('change', function (ev) {
@@ -775,7 +882,7 @@
   /* ---------- démarrage ---------- */
   var brokers = qp.get('broker') ? qp.get('broker').split(',') : null;
   net = new OUH.Net({
-    room: room, brokers: brokers || undefined, onMessage: onMessage,
+    room: (MOD ? MOD.id + '-' : '') + room, brokers: brokers || undefined, onMessage: onMessage,
     onStatus: function (n) { netUp = n; },
     onUp: function (i) { if (my) { net.publish('p', my.pid, my, i); pushPhoto(i); } else net.publish('h', null, { dev: dev }, i, true); }
   });
@@ -784,5 +891,5 @@
   if (last && (BUILTIN[last] || custom(last))) enter(last); else tick();
   setInterval(tick, 150);
   setInterval(function () { if (my) pushMe(); }, 4000);
-  OUH.debug = function () { return { my: my, g: g, players: players, info: info(), netUp: netUp, pick: pickQuestions }; };
+  OUH.debug = function () { return { my: my, g: g, players: players, info: info(), netUp: netUp, pick: pickQuestions, launch: launch }; };
 })();

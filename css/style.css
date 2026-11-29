@@ -374,3 +374,31 @@ h1.qcard { background: none; color: var(--ink); box-shadow: none; border-radius:
   .next { bottom: calc(52px + env(safe-area-inset-bottom)); }
 }
 .actor .tot { font-size: 12px; font-weight: 900; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+
+/* ---------- Formats de question (v9) : vrai/faux, à relier, dans l'ordre, réponses longues ---------- */
+.count-card .fmt { margin-top: 6px; font-weight: 900; }
+.answers.vf { flex-direction: row; }
+.answers.vf .ans { flex: 1; min-height: 64px; font-size: 19px; }
+.answers.long .ans { font-size: 15px; font-weight: 800; line-height: 1.28; padding-top: 9px; padding-bottom: 9px; }
+.longq h1.qcard { font-size: clamp(16px, 4.5vw, 19px); line-height: 1.3; }
+.compact.longq h1.qcard { font-size: 15.5px; }
+.answers.pz .ans { font-size: 15px; font-weight: 800; line-height: 1.25; min-height: 48px; }
+.answers.pz .ans .letter:empty { background: none; box-shadow: inset 0 0 0 2px var(--hair); }
+.answers.pz .ans.cur { outline: 3px solid var(--yellow); outline-offset: 1px; }
+.pzcols { display: grid; grid-template-columns: 2fr 3fr; gap: 8px; }
+.pzcols > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pzcols .ans { flex: 1; padding-right: 8px; gap: 8px; }
+.pzok { min-height: 52px; }
+.pzok:disabled { opacity: 1; background: none; border-style: dashed; border-color: var(--hair); color: var(--muted); box-shadow: none; }
+div.ans.pzr { cursor: default; }
+.fact.say { border-left-color: var(--yellow); }
+.fact.say p { font-weight: 800; }
+.fil { color: var(--muted); font-size: 13.5px; font-weight: 800; padding-left: 4px; }
+.review .rr { font-size: 14px; font-weight: 800; margin-top: 3px; }
+.modtag { font: 900 11px var(--body); letter-spacing: .6px; text-transform: uppercase; color: var(--muted); border: 2px solid var(--hair); border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+.top .modtag { flex-shrink: 0; }
+.pzcols { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 7px; }
+.pzcols .ans { padding: 6px 8px 6px 6px; gap: 7px; font-size: 14px; min-height: 44px; }
+.pzcols .ans .letter { flex: none; width: 26px; height: 26px; min-width: 26px; font-size: 13px; border-radius: 8px; }
+.pzcols .ans .txt { overflow-wrap: break-word; word-break: normal; -webkit-hyphens: auto; hyphens: auto; }
+@media (max-width: 359px) { .pzcols .ans { font-size: 13px; padding-left: 5px; gap: 6px; } .pzcols .ans .letter { width: 22px; height: 22px; min-width: 22px; font-size: 12px; } }

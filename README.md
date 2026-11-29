@@ -52,6 +52,18 @@ Bon à savoir :
 - **Pas de redite** : le jeu retient les questions déjà posées à chaque joueur et sert d'abord celles qu'aucun joueur présent n'a encore eues (environ 32 parties de 10 questions avant la première redite). Cette mémoire est gardée même après une remise à zéro des stats ; seul le mode « Mes erreurs » repose volontairement des questions.
 - Le numéro de version est affiché en bas de l'accueil ; toucher la pastille « ● En direct » montre l'état de la connexion.
 
+## Module « Artificial intelligence »
+
+Un second jeu sur le même moteur, à l'adresse `…/ouhmitalie/ia.html` (lien « 🤖 Module IA » en bas de l'accueil). Objectif : parler d'IA d'égal à égal avec des founders, des investisseurs et des clients, sans background technique. Sa progression, ses réglages et son salon sont rangés à part : rien ne se mélange avec le jeu Italie.
+
+- **Contenu** : 7 thèmes (les 7 grilles de lecture, fabrication d'un modèle, raisonnement/RL/evals, agents et produits, économie et paysage, frontière, boss final), 3 niveaux (Débutant, Initié, Insider), plus de 600 questions. Chaque concept est vu sous 8 angles (ce que c'est, pourquoi, comment, coût, limites, risques, liens, impact).
+- **Formats** : QCM, vrai/faux piège, à relier, à remettre dans l'ordre, « la bonne question à poser », « repère l'erreur dans ce pitch », « deux experts ne sont pas d'accord », ordre de grandeur. Après chaque réponse : l'explication et la phrase « Comment le dire en réunion ».
+- **Modes** : Parcours (18 étapes, 7 bonnes réponses sur 10 pour valider), Partie rapide, Révisions, Simulations de réunion (score de crédibilité), Démonte le pitch (3 phrases douteuses à trouver), Fiches (glossaire, idées reçues, ordres de grandeur, chronologie), Carte des liens, Boss final.
+- **Répétition espacée** : une question ratée revient 10 minutes plus tard, reformulée, puis 1, 3 et 7 jours après chaque réussite. Les révisions mélangent les thèmes.
+- **Fiabilité** : les chiffres et l'état du marché sont des ordres de grandeur datés. À vérifier, ça bouge vite.
+
+Les contenus sont dans `js/ia/` (le format de chaque fichier est contrôlé par `node tools/validate-ia.js`) ; les écrans propres au module sont dans `js/ia/ecrans.js`.
+
 ## Ajouter ou corriger des questions
 
 Les questions sont dans `js/questions/<thème>.js`, une ligne par question :

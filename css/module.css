@@ -1,0 +1,73 @@
+/* Ouhmitalie — écrans du module « Artificial intelligence » (parcours, fiches, réunions, pitchs, carte).
+   Mêmes codes que le reste du jeu : fond crème, encre, un seul accent jaune, vert et rouge réservés au juste et au faux. */
+.btn.small { min-height: 0; padding: 6px 12px; font-size: 13.5px; }
+.actions .btn small, .row .btn small { text-wrap: balance; }
+
+/* parcours */
+.stgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.stg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; padding: 8px 4px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; color: var(--ink); font-size: 15px; }
+.stg b { font-weight: 900; } .stg small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stg.done { background: #D9F5E3; border-color: #0d7a41; } .stg.done small { color: #0d7a41; }
+.stg.locked { border-color: var(--hair); color: var(--muted); background: none; }
+.stg.open { box-shadow: 0 3px 0 var(--ink); }
+.stageres { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; }
+.stageres b { font-family: var(--display); font-weight: 400; font-size: 20px; } .stageres small { color: var(--muted); font-size: 13.5px; }
+.stageres.ok b { color: #0d7a41; } .stageres.ko b { color: var(--red); }
+
+/* fiches */
+.deckbtn .bar { width: 100%; margin-top: 8px; }
+section.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+section.chips::-webkit-scrollbar { display: none; }
+.fprog .hint { margin-top: 4px; text-align: right; }
+.fcard { display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: 250px; padding: 20px 18px; text-align: left; background: #fff; border: 2px solid var(--ink); border-radius: var(--r); box-shadow: var(--shadow); color: var(--ink); user-select: text; -webkit-user-select: text; }
+.fcard small { font: 900 12px var(--body); letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.fcard b { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 6.4vw, 28px); line-height: 1.15; text-wrap: balance; }
+.fcard i { margin-top: auto; font-style: normal; color: var(--muted); font-size: 14px; font-weight: 700; }
+.fcard p { font-size: 16.5px; line-height: 1.4; }
+.fcard .fx, .gl .fx { color: #4b4037; font-size: 15px; } .fcard .say, .gl .say { font-weight: 800; font-size: 15px; }
+.fcard.flip { animation: pop .25s both; }
+.fcard.flip b { font-size: 20px; }
+.fdone { text-align: center; }
+.gl { border-top: 2px solid var(--hair); padding: 9px 0; user-select: text; -webkit-user-select: text; }
+.gl summary { font-weight: 900; font-size: 16px; cursor: pointer; }
+.gl p { margin-top: 6px; font-size: 15px; line-height: 1.4; }
+
+/* chronologie */
+.tl { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; user-select: text; -webkit-user-select: text; }
+.tl li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: start; }
+.tl-y { font-family: var(--display); font-size: 17px; background: var(--yellow); border-radius: 10px; padding: 3px 0; text-align: center; }
+.tl b { font-weight: 900; font-size: 16px; } .tl p { font-size: 14.5px; line-height: 1.4; margin-top: 2px; color: #4b4037; }
+
+/* carte des liens */
+.chain { display: flex; flex-direction: column; align-items: stretch; }
+.chain h2 { margin-bottom: 10px; }
+.node { align-self: center; max-width: 100%; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 7px 14px; font-weight: 900; font-size: 15.5px; text-align: center; }
+.why { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: center; padding: 5px 4px; }
+.why span { font-size: 18px; font-weight: 900; text-align: center; } .why p { font-size: 13.5px; line-height: 1.35; color: #4b4037; }
+
+/* réunions */
+.simbtn { align-items: flex-start; text-align: left; } .simbtn span { text-align: left; }
+.gauge { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 13px; font-weight: 900; color: var(--muted); }
+.ctx { font-size: 15px; line-height: 1.4; margin-top: 8px; }
+.bubble { background: #fff; border: 2px solid var(--ink); border-radius: 18px 18px 18px 4px; padding: 12px 14px; }
+.bubble small { font: 900 12px var(--body); letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.bubble p { font-size: 16.5px; font-weight: 800; line-height: 1.35; margin-top: 4px; }
+.answers.sim .ans.mid { background: var(--yellow); border-color: var(--ink); color: var(--ink); }
+.answers.sim .ans:disabled { opacity: 1; } .answers.sim .ans.dim { opacity: .4; }
+.simend { text-align: center; }
+.cred-n { font-family: var(--display); font-size: 54px; line-height: 1; } .cred-l { font-weight: 900; color: var(--muted); }
+.cred-v { font-weight: 900; font-size: 17px; margin-top: 8px; text-wrap: balance; }
+.recap { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; user-select: text; -webkit-user-select: text; }
+.recap li { border-left: 6px solid var(--green); padding-left: 10px; } .recap li.mid { border-color: var(--yellow); } .recap li.ko { border-color: var(--red); }
+.recap .rq { font-size: 14px; color: var(--muted); } .recap .ra { font-weight: 900; font-size: 15px; margin-top: 2px; } .recap .re { font-size: 14px; margin-top: 2px; }
+
+/* pitchs */
+.plines { display: flex; flex-direction: column; gap: 8px; }
+.pline { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 10px 12px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; color: var(--ink); font-size: 15.5px; font-weight: 800; line-height: 1.32; user-select: text; -webkit-user-select: text; }
+.pline.sel { background: var(--ink); color: #fff; }
+.pline:disabled { opacity: 1; }
+.pline.fine { border-color: var(--hair); color: var(--muted); font-weight: 700; }
+.pline.found { background: #D9F5E3; border-color: #0d7a41; color: var(--ink); }
+.pline.missed { background: #FFE0DC; border-color: var(--red); color: var(--ink); }
+.pline.wrong { background: #fff; border-style: dashed; color: var(--ink); }
+.pwhy, .pask { font-size: 14px; font-weight: 700; line-height: 1.38; } .pask { font-weight: 900; }
