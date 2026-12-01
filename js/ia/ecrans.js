@@ -71,7 +71,7 @@
       '<div class="row">' + tile('quick', '', '⚡ Partie rapide', '10 questions · tous les thèmes') +
       tile('revise', '', '🔁 Révisions', due ? due + ' à revoir, reformulée' + (due > 1 ? 's' : '') : soon ? 'prochaine ' + when(soon, now) : 'rien à réviser', !due) + '</div>' +
       '<div class="row">' + tile('go', ' data-s="reunions"', '🤝 Réunion', SIMS.length + ' simulations') + tile('go', ' data-s="pitchs"', '🚩 Démonte le pitch', PITCHS.length + ' pitchs piégés') + '</div>' +
-      '<div class="row">' + tile('go', ' data-s="fiches"', '🗂️ Fiches', GLOSS.length + ' termes et repères') + tile('go', ' data-s="carte"', '🗺️ Carte des liens', LIENS.length + ' enchaînements') + '</div>' +
+      '<div class="row">' + tile('go', ' data-s="fiches"', '🗂️ Fiches', GLOSS.length + ' termes et repères') + tile('go', ' data-s="carte"', '🗺️ Carte des liens', LIENS.length + ' enchaînements expliqués') + '</div>' +
       '<div class="row">' + tile('boss', '', '👑 Boss final', 'les 5 thèmes mélangés') + tile('custom', '', '🎛️ Sur mesure', 'thèmes, niveau, durée') + '</div>';
   }
 
@@ -133,13 +133,30 @@
         return '<li><span class="tl-y">' + esc(String(c.y)) + '</span><div><b>' + esc(c.t) + '</b><p>' + esc(c.d) + '</p></div></li>';
       }).join('') + '</ol>']];
   }
+  /* ---------- carte des liens ---------- */
+  function nb(t) { return esc(t).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); } // pas de « ? » ni de guillemet seul en début de ligne
   function viewCarte(X) {
-    var secs = [top('lobby', '🗺️ Carte des liens'), ['cintro', 'panel', '<p class="hint">Comment les concepts s\'enchaînent : chaque flèche dit pourquoi un maillon entraîne le suivant. C\'est ce qu\'on te demandera au Boss final.</p>']];
-    LIENS.forEach(function (c, i) {
-      secs.push(['ch' + i, 'panel chain', '<h2>' + esc(c.t) + '</h2>' + c.s.map(function (m, j) {
-        return '<div class="node">' + esc(m.c) + '</div>' + (j < c.s.length - 1 ? '<div class="why"><span>↓</span><p>' + esc(m.w || '') + '</p></div>' : '');
-      }).join('')]);
-    });
+    var read = X.stats().lk || {}, n = LIENS.filter(function (c) { return read[c.id]; }).length;
+    return [top('lobby', '🗺️ Carte des liens'),
+      ['cintro', 'panel', '<p class="hint">Dix histoires qui relient les notions entre elles. Chacune part d\'une question simple, explique chaque mot en clair, puis dit pourquoi une étape entraîne la suivante. Aucun prérequis.</p><div class="bar"><i style="width:' + Math.round(100 * n / Math.max(1, LIENS.length)) + '%"></i></div><p class="hint">' + n + ' comprise' + (n > 1 ? 's' : '') + ' sur ' + LIENS.length + '</p>'],
+      ['clist', 'actions', LIENS.map(function (c, i) {
+        return '<button class="btn simbtn" data-act="lien" data-id="' + c.id + '"><span>' + (read[c.id] ? '✓ ' : (i + 1) + '. ') + nb(c.q) + '</span><small>' + nb(c.s[0].c) + ' → … → ' + nb(c.s[c.s.length - 1].c) + ' · ' + c.s.length + ' étapes</small></button>';
+      }).join('')]];
+  }
+  function viewLien(X) {
+    var lk = X.ui.lk, c = lk && byId(LIENS, lk.id); if (!c) return viewCarte(X);
+    var at = LIENS.indexOf(c), n = c.s.length, read = (X.stats().lk || {})[c.id];
+    var secs = [top('carte', 'Chaîne ' + (at + 1) + '/' + LIENS.length)];
+    secs.push(['lh' + c.id, 'panel lkhead', '<small class="lkk">La question</small><h2>' + nb(c.q) + '</h2>' +
+      '<small class="lkk">L\'histoire en clair</small><p class="lki">' + nb(c.i) + '</p>' +
+      '<div class="fact say"><b>🖼️ L\'image à garder en tête</b><p>' + nb(c.ana) + '</p></div>']);
+    secs.push(['lp' + c.id, 'panel lkpath', '<small class="lkk">Le chemin en ' + n + ' étapes</small><ol>' + c.s.map(function (m) { return '<li>' + nb(m.c) + '</li>'; }).join('') + '</ol><p class="hint">Chaque étape est expliquée ci-dessous, avec la raison qui mène à la suivante.</p>']);
+    secs.push(['ls' + c.id, 'lksteps', c.s.map(function (m, j) {
+      return '<div class="lknode"><span class="lkn">' + (j + 1) + '</span><h3>' + nb(m.c) + '</h3><p><b>En clair :</b> ' + nb(m.d) + '</p><p class="fx">👉 <b>Exemple :</b> ' + nb(m.x) + '</p></div>' +
+        (j < n - 1 ? '<div class="lkwhy"><small>↓ Pourquoi cela mène à « ' + nb(c.s[j + 1].c) + ' »</small><p>' + nb(m.w) + '</p></div>' : '');
+    }).join('')]);
+    secs.push(['lf' + c.id, 'panel lkfin', '<small class="lkk">🎯 Ce que ça change pour toi</small><p class="lki">' + nb(c.fin) + '</p><div class="fact say"><b>💬 Comment le dire en réunion</b><p>« ' + nb(c.r) + ' »</p></div>']);
+    secs.push(['la' + c.id, 'actions', '<button class="btn big primary" data-act="lienok"><span>' + (read ? 'Chaîne suivante ➜' : '✓ J\'ai compris') + '</span><small>' + (read ? 'déjà comprise' : 'et je passe à la suivante') + '</small></button><button class="btn" data-act="go" data-s="carte"><span>Toutes les chaînes</span></button>']);
     return secs;
   }
 
@@ -260,6 +277,18 @@
       } else X.SFX.tap();
       X.go('reunion');
     },
+    lien: function (el, X) {
+      if (!byId(LIENS, el.dataset.id)) return;
+      X.ui.lk = { id: el.dataset.id }; X.SFX.tap(); X.go('lien');
+    },
+    lienok: function (el, X) { // « J'ai compris » : la chaîne est cochée (quelques lires la première fois), puis on ouvre la prochaine pas encore comprise
+      var c = byId(LIENS, X.ui.lk.id), st = X.stats(), at = LIENS.indexOf(c), nx = null, i;
+      st.lk = st.lk || {};
+      if (!st.lk[c.id]) { st.lk[c.id] = 1; X.gain(st, 30); X.SFX.ok(); } else X.SFX.tap();
+      for (i = 1; i <= LIENS.length && !nx; i++) { var o = LIENS[(at + i) % LIENS.length]; if (!st.lk[o.id]) nx = o; }
+      if (!nx) { if (LIENS.every(function (o) { return st.lk[o.id]; }) && !X.ui.lkAll) { X.ui.lkAll = 1; X.confetti(); X.toast('Les ' + LIENS.length + ' chaînes sont comprises 🎓'); } X.go('carte'); return; }
+      X.ui.lk = { id: nx.id }; X.go('lien');
+    },
     pitch: function (el, X) {
       if (!byId(PITCHS, el.dataset.id)) return;
       X.ui.pit = { id: el.dataset.id, sel: [], done: false, gain: 0 };
@@ -284,6 +313,6 @@
 
   OUH.ext = {
     lobby: lobby, endInfo: endInfo, acts: acts,
-    screens: { parcours: viewParcours, fiches: viewFiches, deck: viewDeck, chrono: viewChrono, carte: viewCarte, reunions: viewReunions, reunion: viewReunion, pitchs: viewPitchs, pitch: viewPitch }
+    screens: { parcours: viewParcours, fiches: viewFiches, deck: viewDeck, chrono: viewChrono, carte: viewCarte, lien: viewLien, reunions: viewReunions, reunion: viewReunion, pitchs: viewPitchs, pitch: viewPitch }
   };
 })();

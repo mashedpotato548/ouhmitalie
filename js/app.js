@@ -27,7 +27,7 @@
   var DIFF = MOD ? MOD.diff : ['', 'Facile', 'Moyen', 'Difficile'], STARS = ['', '★☆☆', '★★☆', '★★★'];
   var BUILTIN = { ali: 'Ali', simo: 'Simo', mona: 'Mona' }, ORDER = ['ali', 'simo', 'mona'];
   var EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🐵', '🦄', '🐯', '🐨', '🐙', '🦉', '🤠', '😎'];
-  var VERSION = 9, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
+  var VERSION = 10, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
 
   var DUR = MOD ? MOD.dur : 20, DURS = MOD ? MOD.durs : [[12, '12 s ⚡'], [20, '20 s'], [30, '30 s 🧘']];
   var SR = MOD ? MOD.sr : null; // répétition espacée : délais (en minutes) avant qu'une question ratée revienne, puis après chaque réussite

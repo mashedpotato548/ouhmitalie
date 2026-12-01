@@ -58,7 +58,7 @@ Un second jeu sur le même moteur, à l'adresse `…/ouhmitalie/ia.html` (lien �
 
 - **Contenu** : 7 thèmes (les 7 grilles de lecture, fabrication d'un modèle, raisonnement/RL/evals, agents et produits, économie et paysage, frontière, boss final), 3 niveaux (Débutant, Initié, Insider), plus de 600 questions. Chaque concept est vu sous 8 angles (ce que c'est, pourquoi, comment, coût, limites, risques, liens, impact).
 - **Formats** : QCM, vrai/faux piège, à relier, à remettre dans l'ordre, « la bonne question à poser », « repère l'erreur dans ce pitch », « deux experts ne sont pas d'accord », ordre de grandeur. Après chaque réponse : l'explication et la phrase « Comment le dire en réunion ».
-- **Modes** : Parcours (18 étapes, 7 bonnes réponses sur 10 pour valider), Partie rapide, Révisions, Simulations de réunion (score de crédibilité), Démonte le pitch (3 phrases douteuses à trouver), Fiches (glossaire, idées reçues, ordres de grandeur, chronologie), Carte des liens, Boss final.
+- **Modes** : Parcours (18 étapes, 7 bonnes réponses sur 10 pour valider), Partie rapide, Révisions, Simulations de réunion (score de crédibilité), Démonte le pitch (3 phrases douteuses à trouver), Fiches (glossaire, idées reçues, ordres de grandeur, chronologie), Carte des liens (10 chaînes de cause à effet : chaque notion est définie en clair avec un exemple, et chaque lien entre deux notions est expliqué), Boss final.
 - **Répétition espacée** : une question ratée revient 10 minutes plus tard, reformulée, puis 1, 3 et 7 jours après chaque réussite. Les révisions mélangent les thèmes.
 - **Fiabilité** : les chiffres et l'état du marché sont des ordres de grandeur datés. À vérifier, ça bouge vite.
 

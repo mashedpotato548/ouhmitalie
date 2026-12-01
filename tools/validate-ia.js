@@ -120,10 +120,22 @@ list('chrono', 15, (x, id) => {
   if (!str(x.t, 4, 70)) err(id, `t : 4 à 70 caractères (${len(x.t)})`);
   if (!str(x.d, 60, 340)) err(id, `d (pourquoi ça a compté) : 60 à 340 caractères (${len(x.d)})`);
 });
-list('liens', 6, (x, id) => {
+list('liens', 10, (x, id) => {
+  if (!/^l\d\d$/.test(x.id || '')) err(id, 'id : l + 2 chiffres');
   if (!str(x.t, 8, 80)) err(id, `t : 8 à 80 caractères (${len(x.t)})`);
-  if (!Array.isArray(x.s) || x.s.length < 4 || x.s.length > 8) return err(id, 's : 4 à 8 maillons');
-  x.s.forEach((m, j) => { if (!str(m.c, 2, 44)) err(id, `maillon ${j} : c (concept) 2 à 44 caractères`); if (j < x.s.length - 1 ? !str(m.w, 20, 200) : (m.w != null && !str(m.w, 20, 200))) err(id, `maillon ${j} : w (pourquoi il mène au suivant) 20 à 200 caractères (${len(m.w)})`); });
+  if (!str(x.q, 30, 140) || !/\?$/.test(x.q || '')) err(id, `q (la question que la chaîne éclaire) : 30 à 140 caractères, finit par « ? » (${len(x.q)})`);
+  if (!str(x.i, 120, 340)) err(id, `i (l'histoire en clair) : 120 à 340 caractères (${len(x.i)})`);
+  if (!str(x.ana, 80, 320)) err(id, `ana (image du quotidien) : 80 à 320 caractères (${len(x.ana)})`);
+  if (!str(x.fin, 60, 300)) err(id, `fin (ce que ça change pour toi) : 60 à 300 caractères (${len(x.fin)})`);
+  if (!str(x.r, 30, 180)) err(id, `r (en réunion) : 30 à 180 caractères (${len(x.r)})`);
+  if (!Array.isArray(x.s) || x.s.length < 4 || x.s.length > 7) return err(id, 's : 4 à 7 maillons');
+  x.s.forEach((m, j) => {
+    const last = j === x.s.length - 1;
+    if (!str(m.c, 2, 44)) err(id, `maillon ${j} : c (concept) 2 à 44 caractères`);
+    if (!str(m.d, 60, 260)) err(id, `maillon ${j} : d (définition en clair) 60 à 260 caractères (${len(m.d)})`);
+    if (!str(m.x, 30, 220)) err(id, `maillon ${j} : x (exemple) 30 à 220 caractères (${len(m.x)})`);
+    if (last ? m.w != null : !str(m.w, 80, 380)) err(id, `maillon ${j} : w (pourquoi il mène au suivant) 80 à 380 caractères, absent sur le dernier (${len(m.w)})`);
+  });
 });
 const who = {};
 list('sims', 10, (x, id) => {

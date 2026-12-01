@@ -1,4 +1,4 @@
-/* Artificial intelligence — idées reçues, ordres de grandeur, chronologie, carte des liens */
+/* Artificial intelligence — idées reçues, ordres de grandeur, chronologie (la carte des liens est dans liens.js) */
 OUH.IA = OUH.IA || {};
 
 /* ---------- 30 idées reçues (6 par thème) ---------- */
@@ -188,72 +188,4 @@ OUH.IA.chrono = [
     d: "En avril, Anthropic annonce un modèle capable de trouver des milliers de failles logicielles graves, et choisit de ne pas le diffuser largement : accès réservé à des partenaires, pour corriger avant les attaquants. Les evals de capacités dangereuses sortent de la théorie et décident d'un lancement." },
   { y: 2026, t: "Un lab frontier entre en Bourse",
     d: "En novembre, Anthropic s'introduit au Nasdaq en levant plusieurs dizaines de milliards de dollars, l'une des plus grosses introductions en Bourse de l'histoire. Les comptes d'un lab deviennent publics : revenus, pertes, dépenses de compute. Le débat sur la bulle a enfin des chiffres." }
-];
-
-/* ---------- Carte des liens : chaînes de causalité ---------- */
-OUH.IA.liens = [
-  { t: "Des environnements RL au débat sur la bulle", s: [
-    { c: "RL environments", w: "Une tâche, des outils et un correcteur automatique : le modèle s'y exerce des milliers de fois sur du travail réaliste." },
-    { c: "Meilleurs agents", w: "Un agent plus fiable se voit confier des tâches plus longues, qui tournent des heures et s'exécutent en parallèle." },
-    { c: "Plus d'inference", w: "Une tâche d'agent consomme bien plus de tokens qu'une question de chat ; multipliée par les usages, la demande explose (Jevons)." },
-    { c: "Plus de compute", w: "Il faut des puces, des datacenters et de l'électricité, commandés des années à l'avance." },
-    { c: "Capex record", w: "Des centaines de milliards sont engagés avant que les revenus n'existent : tout dépend du rythme auquel la demande suivra." },
-    { c: "Débat sur la bulle" } ] },
-  { t: "Des coding agents à l'explosion d'intelligence", s: [
-    { c: "Code vérifiable", w: "Un programme se teste automatiquement : le modèle reçoit une note fiable à chaque essai, donc il progresse vite." },
-    { c: "Coding agents", w: "La recherche en IA, c'est surtout écrire du code, lancer des expériences et lire des résultats : un travail d'agent de code." },
-    { c: "Automatisation de la recherche en IA", w: "Si l'IA accélère la recherche qui produit la prochaine IA, chaque génération aide à fabriquer la suivante." },
-    { c: "RSI (auto-amélioration récursive)", w: "La boucle ne tourne pas à vide : chaque idée doit être testée sur du compute rare, et les datacenters se construisent en années." },
-    { c: "Goulots d'étranglement", w: "Selon le poids donné à ces freins, on prévoit une accélération brutale ou un progrès graduel." },
-    { c: "Débat sur les timelines" } ] },
-  { t: "De la baisse des coûts au pricing", s: [
-    { c: "Effondrement des coûts", w: "Quand une ressource devient moins chère, on lui trouve de nouveaux usages et on en consomme davantage." },
-    { c: "Paradoxe de Jevons", w: "Agents, contextes longs, reasoning : chaque tâche consomme plus de tokens, plus vite que le prix unitaire ne baisse." },
-    { c: "Facture d'inference en hausse", w: "L'inference est un coût variable : chaque client actif coûte, contrairement au logiciel classique." },
-    { c: "Marges des apps sous pression", w: "Un prix fixe par siège fait perdre de l'argent sur les gros utilisateurs : il faut aligner le prix sur le coût ou sur la valeur." },
-    { c: "Pricing à l'usage ou au résultat" } ] },
-  { t: "De la vérifiabilité au choix d'un marché", s: [
-    { c: "Vérifiabilité", w: "Là où un correcteur automatique existe, on peut entraîner par RL à grande échelle." },
-    { c: "Code et maths d'abord", w: "Les domaines sans note automatique (stratégie, droit, goût) avancent moins vite : les capacités deviennent inégales." },
-    { c: "Jagged frontier", w: "Savoir où le modèle est fort et où il est fragile dit où mettre l'humain, et où l'automatisation tient." },
-    { c: "Human-in-the-loop ciblé", w: "Une startup gagne en construisant la vérification qui manque dans un métier : contrôles, données, evals maison." },
-    { c: "Où lancer une startup" } ] },
-  { t: "Des benchmarks à la défensibilité", s: [
-    { c: "Benchmarks publics", w: "Dès qu'un score sert d'argument commercial, tout le monde optimise pour lui." },
-    { c: "Goodhart", w: "Les sujets fuitent dans les données d'entraînement et les scores plafonnent : le test ne départage plus." },
-    { c: "Contamination et saturation", w: "Pour savoir ce que vaut un modèle sur ta tâche, il te faut un test que personne d'autre n'a vu." },
-    { c: "Evals privées", w: "Tes cas réels, notés par tes experts, s'accumulent : un concurrent ne peut ni les copier ni les acheter." },
-    { c: "Défensibilité" } ] },
-  { t: "Des hallucinations au coût par tâche", s: [
-    { c: "Hallucinations", w: "Puisque le modèle peut inventer, on lui fournit les sources et on exige des citations." },
-    { c: "RAG et citations", w: "Les sources réduisent l'erreur sans l'annuler : sur les cas sensibles, quelqu'un doit encore valider." },
-    { c: "Human-in-the-loop", w: "Le temps de relecture humaine s'ajoute aux tokens : le vrai coût, c'est tokens plus vérification." },
-    { c: "Coût par tâche", w: "Un cas d'usage n'est rentable que si ce coût complet reste sous la valeur produite, erreurs comprises." },
-    { c: "Choix des cas d'usage" } ] },
-  { t: "De la prompt injection à la vente aux grands comptes", s: [
-    { c: "Agents avec outils", w: "Un agent lit des mails, des pages web, des documents : tout texte lu peut contenir des instructions piégées." },
-    { c: "Prompt injection", w: "On ne peut pas l'empêcher à coup sûr : on limite donc les dégâts possibles." },
-    { c: "Guardrails et permissions", w: "Droits minimaux, validation humaine, journal des actions : c'est ce qu'un responsable sécurité veut voir par écrit." },
-    { c: "Audit de sécurité", w: "Sans réponse claire à ce questionnaire, le dossier s'arrête aux achats, quelle que soit la démo." },
-    { c: "Vente aux grands comptes" } ] },
-  { t: "Des export controls aux open weights", s: [
-    { c: "Puces concentrées", w: "Quelques entreprises conçoivent et fabriquent les puces de pointe : c'est un levier géopolitique." },
-    { c: "Export controls", w: "Voir un pays restreindre l'accès aux puces rappelle à tous les autres leur dépendance." },
-    { c: "IA souveraine", w: "Pour maîtriser son IA, un État ou un grand groupe veut un modèle qu'il héberge lui-même." },
-    { c: "Open weights", w: "Quand des modèles téléchargeables approchent la pointe, le modèle seul se vend moins cher." },
-    { c: "Commoditisation des modèles", w: "Si le modèle devient une matière première, la marge se déplace vers ceux qui tiennent le client." },
-    { c: "Valeur dans la couche application" } ] },
-  { t: "Du pre-training au budget de réflexion", s: [
-    { c: "Pre-training", w: "Le texte public de qualité est déjà largement utilisé : ce levier donne moins qu'avant." },
-    { c: "Mur des données", w: "On fait donc progresser le modèle autrement : en le faisant s'exercer sur des tâches notées." },
-    { c: "RL et post-training", w: "Un modèle entraîné à raisonner par étapes sait tirer parti de plus de temps de calcul au moment de répondre." },
-    { c: "Test-time compute", w: "La qualité s'achète désormais à chaque requête : plus de réflexion, plus de tokens, plus d'attente." },
-    { c: "Coût et latence par requête", w: "Il faut décider, tâche par tâche, combien de réflexion vaut la réponse." },
-    { c: "Budget de réflexion" } ] },
-  { t: "Du progrès des modèles au risque de plateforme", s: [
-    { c: "Modèles qui progressent vite", w: "Ce qui demandait une astuce hier, le modèle suivant le fait tout seul." },
-    { c: "Contournements périmés", w: "Si ton produit est ce contournement, le lab l'intègre et ton avantage disparaît." },
-    { c: "Risque de plateforme", w: "Mieux vaut parier sur ce que le prochain modèle rendra possible que sur ce qu'il rendra inutile." },
-    { c: "Construire pour le modèle de demain", w: "Le modèle change tous les six mois ; les données, le workflow et la relation client restent." },
-    { c: "Défensibilité hors du modèle" } ] }
 ];

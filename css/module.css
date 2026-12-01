@@ -38,12 +38,24 @@ section.chips::-webkit-scrollbar { display: none; }
 .tl-y { font-family: var(--display); font-size: 17px; background: var(--yellow); border-radius: 10px; padding: 3px 0; text-align: center; }
 .tl b { font-weight: 900; font-size: 16px; } .tl p { font-size: 14.5px; line-height: 1.4; margin-top: 2px; color: #4b4037; }
 
-/* carte des liens */
-.chain { display: flex; flex-direction: column; align-items: stretch; }
-.chain h2 { margin-bottom: 10px; }
-.node { align-self: center; max-width: 100%; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 7px 14px; font-weight: 900; font-size: 15.5px; text-align: center; }
-.why { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: center; padding: 5px 4px; }
-.why span { font-size: 18px; font-weight: 900; text-align: center; } .why p { font-size: 13.5px; line-height: 1.35; color: #4b4037; }
+/* carte des liens : une chaîne par écran, chaque maillon défini en clair, chaque flèche expliquée */
+.lkk { display: block; font: 900 12px var(--body); letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.lkhead, .lkpath, .lkfin, .lksteps { user-select: text; -webkit-user-select: text; }
+.lkhead h2 { font-size: clamp(20px, 5.6vw, 24px); line-height: 1.18; margin: 2px 0 12px; text-wrap: balance; }
+.lki { font-size: 16px; line-height: 1.45; margin: 3px 0 0; }
+.lkhead .fact, .lkfin .fact { margin-top: 12px; background: #FFF1B8; }
+.lkpath ol { margin: 6px 0 8px; padding: 0; list-style: none; counter-reset: lk; display: flex; flex-direction: column; gap: 3px; }
+.lkpath li { counter-increment: lk; display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: baseline; font-weight: 900; font-size: 15.5px; }
+.lkpath li::before { content: counter(lk); font-family: var(--display); font-size: 13px; text-align: center; background: var(--yellow); border-radius: 8px; padding: 1px 0; }
+.lksteps { display: flex; flex-direction: column; }
+.lknode { position: relative; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px 12px 46px; }
+.lkn { position: absolute; left: 10px; top: 11px; width: 26px; height: 26px; display: grid; place-items: center; font-family: var(--display); font-size: 15px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 9px; }
+.lknode h3 { margin: 0 0 4px; font: 900 17px var(--body); line-height: 1.2; }
+.lknode p { margin: 0; font-size: 15px; line-height: 1.42; font-weight: 700; } .lknode p b { font-weight: 900; }
+.lknode .fx { margin-top: 6px; color: #4b4037; font-size: 14.5px; }
+.lkwhy { margin: 0 0 0 22px; padding: 10px 6px 10px 20px; border-left: 4px solid var(--ink); }
+.lkwhy small { display: block; font-weight: 900; font-size: 13px; color: var(--muted); }
+.lkwhy p { margin: 3px 0 0; font-size: 15px; line-height: 1.42; font-weight: 800; }
 
 /* réunions */
 .simbtn { align-items: flex-start; text-align: left; } .simbtn span { text-align: left; }
