@@ -27,11 +27,11 @@
   var DIFF = MOD ? MOD.diff : ['', 'Facile', 'Moyen', 'Difficile'], STARS = ['', '★☆☆', '★★☆', '★★★'];
   var BUILTIN = { ali: 'Ali', simo: 'Simo', mona: 'Mona' }, ORDER = ['ali', 'simo', 'mona'];
   var EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🐵', '🦄', '🐯', '🐨', '🐙', '🦉', '🤠', '😎'];
-  var VERSION = 10, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
+  var VERSION = 11, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
 
-  var DUR = MOD ? MOD.dur : 20, DURS = MOD ? MOD.durs : [[12, '12 s ⚡'], [20, '20 s'], [30, '30 s 🧘']];
+  var DUR = MOD ? MOD.dur : 20, DURS = MOD ? MOD.durs : [[12, '12 s ⚡'], [20, '20 s'], [30, '30 s 🧘']]; // durée 0 : pas de chrono, on prend le temps de répondre
   var SR = MOD ? MOD.sr : null; // répétition espacée : délais (en minutes) avant qu'une question ratée revienne, puis après chaque réussite
-  var FMT = { vf: '⚖️ Vrai ou faux ?', relier: '🧩 À relier', ordre: '🔢 Dans l\'ordre', founder: '🎤 La bonne question', pitch: '🚩 Repère l\'erreur', debat: '🥊 Deux experts', odg: '📏 Ordre de grandeur' };
+  var FMT = { vf: '⚖️ Vrai ou faux\u00a0?', relier: '🧩 À relier', ordre: '🔢 Dans l\'ordre', founder: '🎤 La bonne question', pitch: '🚩 Repère l\'erreur', debat: '🥊 Deux experts', odg: '📏 Ordre de grandeur' };
   var NAME = MOD ? MOD.title : 'Ouhmitalie', MODTAG = MOD ? '<span class="modtag">' + MOD.short + '</span>' : '';
 
   var qp = new URLSearchParams(location.search);
@@ -233,7 +233,7 @@
     }
     if (at == null) return { ph: 'sync' }; // on attend de connaître le décalage d'horloge avec les autres
     if (t < at) return { ph: 'count', left: at - t };
-    if (ui.rev[g.gid + ':' + g.seq] || allAnswered() || t >= at + dur + 700) return { ph: 'reveal' };
+    if (ui.rev[g.gid + ':' + g.seq] || allAnswered() || (dur && t >= at + dur + 700)) return { ph: 'reveal' };
     if (my.ans[g.qi]) return { ph: 'wait', left: Math.max(0, at + dur - t) };
     return { ph: 'ask', left: Math.max(0, at + dur - t) };
   }
@@ -287,7 +287,7 @@
       var a = s.ans && s.ans[i], q = OUH.byId[g.qs[i]], p = { pts: 0, ok: false, c: a ? a.c : null };
       if (a && a.c === 0) {
         streak++;
-        p.ok = true; p.base = 100 * q.d; p.speed = Math.round(p.base * 0.5 * Math.max(0, 1 - a.t / dur));
+        p.ok = true; p.base = 100 * q.d; p.speed = dur ? Math.round(p.base * 0.5 * Math.max(0, 1 - a.t / dur)) : 0;
         p.streak = Math.min(100, 25 * (streak - 1)); p.x2 = isX2(i);
         p.pts = (p.base + p.speed + p.streak) * (p.x2 ? 2 : 1);
         res.ok++; res.time += a.t;
@@ -374,7 +374,7 @@
   function answer(c) {
     if (!g || !my || my.gid !== g.gid || g.st !== 'play' || my.ans[g.qi]) return;
     var at = gameTime(g); if (at == null) return;
-    var dur = g.cfg.dur * 1000, t = Math.max(0, Math.min(dur, now() - at));
+    var dur = g.cfg.dur * 1000, t = Math.max(0, Math.min(dur || DEAD_MS, now() - at));
     my.ans[g.qi] = { c: c, t: c < 0 ? dur : t }; pushMe();
   }
   function advance() {
@@ -529,7 +529,7 @@
       EXT && EXT.lobby ? ['go', 'actions', EXT.lobby(X)] :
       ['go', 'actions',
         '<button class="btn big primary" data-act="quick"><span>⚡ Partie rapide</span><small>10 questions · tous les thèmes · de plus en plus dur</small></button>' +
-        '<div class="row"><button class="btn" data-act="custom"><span>🎛️ Sur mesure</span><small>thèmes, niveau, durée</small></button>' +
+        '<div class="row"><button class="btn" data-act="custom"><span>🎛️ Sur mesure</span><small>thèmes, niveau, ' + (DURS.length ? 'durée' : 'nombre') + '</small></button>' +
         '<button class="btn" data-act="revise"' + (nm < 3 ? ' disabled' : '') + '><span>🔁 Mes erreurs</span><small>' + (nm < 3 ? 'rien à réviser' : nm + ' à revoir') + '</small></button></div>'],
       ['me', 'panel mecard', '<button class="mecard-in" data-act="passport"><div class="rank"><span class="rank-e">' + r.emoji + '</span><div><b>' + r.name + '</b><small>' + lire(st.xp) + (nx ? ' · encore ' + lire(nx.xp - st.xp) + ' → ' + nx.name : ' · rang maximum !') + '</small></div><span class="chev">📔 Passeport ›</span></div><div class="bar"><i style="width:' + pct + '%"></i></div></button>'],
       ['foot', 'foot', '<button class="link" data-act="share">📲 Inviter (salon ' + esc(room) + ')</button><button class="link" data-act="logout">Changer de joueur</button><span class="ver">version ' + VERSION + '</span>']
@@ -595,7 +595,8 @@
       next = rdy ? '<p class="waitmsg">👍 On attend ' + esc(waiting.join(', ') || '…') + (auto < 60 ? ' <small>(suite auto dans ' + auto + ' s)</small>' : '') + '</p>'
         : '<button class="btn big primary" data-act="ready"><span>' + (qi + 1 >= n ? 'Voir le classement 🏆' : 'Question suivante ➜') + '</span></button>';
     } else if (mine) {
-      under = '<p class="waitmsg">🔒 Réponse verrouillée — on attend les autres…</p>';
+      under = '<p class="waitmsg">🔒 Réponse verrouillée — on attend ' + (g.cfg.dur ? 'les autres…' : esc(activePids().filter(function (p) { return !ansOf(p, qi); }).map(nameOf).join(', ') || 'les autres') + '…') + '</p>' +
+        (!g.cfg.dur && now() - (ui.waitAt = ui.waitAt && ui.waitAt.k === g.gid + ':' + qi ? ui.waitAt : { k: g.gid + ':' + qi, t: now() }).t > 20000 ? '<button class="btn" data-act="skipwait"><span>Voir la réponse sans attendre</span></button>' : '');
     } else {
       under = dbl ? '<p class="x2hint">⭐ Question double : les points comptent ×2 !</p>' : '';
     }
@@ -607,7 +608,7 @@
       ['n' + qi, 'next', next],
       strip];
     return [bar,
-      ['q' + qi, 'play' + qcls, meta + '<div class="timer" id="timer"><span class="tbar"><i></i></span><b></b></div><h1 class="qcard">' + esc(text) + '</h1>'],
+      ['q' + qi, 'play' + qcls, meta + (g.cfg.dur ? '<div class="timer" id="timer"><span class="tbar"><i></i></span><b></b></div>' : '') + '<h1 class="qcard">' + esc(text) + '</h1>'],
       ['a' + qi, acls, answers],
       ['u' + qi, 'under', under],
       strip];
@@ -624,7 +625,7 @@
     var rest = rk.slice(3).map(function (r, i) { return '<div class="restrow"><span>' + (i + 4) + '.</span>' + mini(r.pid) + '<b>' + esc(nameOf(r.pid)) + '</b><span>' + lire(r.sc.total) + '</span></div>'; }).join('');
     var awards = '';
     if (rk.length > 1) {
-      var fast = rk.filter(function (r) { return r.sc.ok > 0; }).sort(function (a, b) { return a.sc.time / a.sc.ok - b.sc.time / b.sc.ok; })[0];
+      var fast = g.cfg.dur && rk.filter(function (r) { return r.sc.ok > 0; }).sort(function (a, b) { return a.sc.time / a.sc.ok - b.sc.time / b.sc.ok; })[0];
       var strk = rk.slice().sort(function (a, b) { return b.sc.best - a.sc.best; })[0];
       if (fast) awards += '<div class="award"><span>⚡</span><div><b>' + esc(nameOf(fast.pid)) + '</b><small>le plus rapide · ' + (fast.sc.time / fast.sc.ok / 1000).toFixed(1).replace('.', ',') + ' s en moyenne</small></div></div>';
       if (strk && strk.sc.best > 1) awards += '<div class="award"><span>🔥</span><div><b>' + esc(nameOf(strk.pid)) + '</b><small>meilleure série · ' + strk.sc.best + ' bonnes réponses d\'affilée</small></div></div>';
@@ -692,7 +693,7 @@
       PLAYT.map(function (t) { var on = c.themes.indexOf(t.id) >= 0; return '<button class="chip pickable' + (on ? ' on' : '') + '" style="--c:' + t.col + '" data-act="theme" data-t="' + t.id + '">' + t.emoji + ' ' + t.name + '</button>'; }).join('') + '</div>' +
       '<label>Niveau</label>' + seg('diff', [['prog', '📈 Progressif'], ['mix', '🎲 Mélangé'], [1, DIFF[1]], [2, DIFF[2]], [3, DIFF[3]]], c.diff) +
       '<label>Nombre de questions</label>' + seg('n', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], c.n) +
-      '<label>Temps par question</label>' + seg('dur', DURS, c.dur) +
+      (DURS.length ? '<label>Temps par question</label>' + seg('dur', DURS, c.dur) : '') +
       '<button class="btn big primary" data-act="golaunch"' + (count < 3 ? ' disabled' : '') + '><span>C\'est parti !</span><small>' + count + ' questions disponibles</small></button>');
   }
   function sheetAdd() {
@@ -747,7 +748,7 @@
     if (ui.doubt && t - ui.doubt.t > 7000) { my.gen = Math.max(my.gen, ui.doubt.gen + 1); ui.doubt = null; pushMe(); } // personne d'autre ne s'est manifesté
     if (g && g.st === 'play' && my.gid === g.gid) {
       var at = gameTime(g);
-      if (at != null && t >= at + g.cfg.dur * 1000 && !my.ans[g.qi] && t - at < DEAD_MS) answer(-1);
+      if (g.cfg.dur && at != null && t >= at + g.cfg.dur * 1000 && !my.ans[g.qi] && t - at < DEAD_MS) answer(-1);
     }
     var I = info();
     if (I.ph === 'reveal') { onReveal(); driver(); I = info(); }
@@ -860,7 +861,8 @@
         sheetCustom(); break;
       case 'allthemes': ui.cfg.themes = ui.cfg.themes.length === PLAYT.length ? [] : allT(); sheetCustom(); break;
       case 'set': var v = el.dataset.v; ui.cfg[el.dataset.k] = /^\d+$/.test(v) ? +v : v; sheetCustom(); break;
-      case 'golaunch': LS.set('cfg', ui.cfg); launch({ mode: 'custom', themes: ui.cfg.themes.slice(), diff: ui.cfg.diff, n: ui.cfg.n, dur: ui.cfg.dur }); break;
+      case 'golaunch': LS.set('cfg', ui.cfg); launch({ mode: 'custom', themes: ui.cfg.themes.slice(), diff: ui.cfg.diff, n: ui.cfg.n, dur: DURS.length ? ui.cfg.dur : DUR }); break;
+      case 'skipwait': if (g && g.st === 'play') { ui.rev[g.gid + ':' + g.seq] = now(); tick(); } break;
       case 'again': launch(g.cfg.mode === 'revise' && missed().length < reviseMin() ? { mode: 'quick', themes: allT(), diff: 'prog', n: 10, dur: DUR } : g.cfg); break;
       case 'join':
         if (g && g.st === 'play') { var jat = gameTime(g); my.gid = g.gid; my.ans = []; my.rdy = -1; my.rec = null; if (jat == null || now() >= jat) my.ans[g.qi] = { c: -2, t: 0 }; pushMe(); tick(); }

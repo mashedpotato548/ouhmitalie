@@ -72,7 +72,7 @@
       tile('revise', '', '🔁 Révisions', due ? due + ' à revoir, reformulée' + (due > 1 ? 's' : '') : soon ? 'prochaine ' + when(soon, now) : 'rien à réviser', !due) + '</div>' +
       '<div class="row">' + tile('go', ' data-s="reunions"', '🤝 Réunion', SIMS.length + ' simulations') + tile('go', ' data-s="pitchs"', '🚩 Démonte le pitch', PITCHS.length + ' pitchs piégés') + '</div>' +
       '<div class="row">' + tile('go', ' data-s="fiches"', '🗂️ Fiches', GLOSS.length + ' termes et repères') + tile('go', ' data-s="carte"', '🗺️ Carte des liens', LIENS.length + ' enchaînements expliqués') + '</div>' +
-      '<div class="row">' + tile('boss', '', '👑 Boss final', 'les 5 thèmes mélangés') + tile('custom', '', '🎛️ Sur mesure', 'thèmes, niveau, durée') + '</div>';
+      '<div class="row">' + tile('boss', '', '👑 Boss final', 'les 5 thèmes mélangés') + tile('custom', '', '🎛️ Sur mesure', 'thèmes, niveau, nombre') + '</div>';
   }
 
   /* ---------- fiches ---------- */
@@ -241,7 +241,7 @@
       if (!s.open) { X.toast(s.n < 3 ? 'Cette étape n\'a pas encore de questions.' : 'Valide d\'abord l\'étape précédente.'); return; }
       X.launch({ mode: 'parcours', themes: [s.t.id], diff: s.d, n: 10, dur: X.DUR, sg: s.key });
     },
-    boss: function (el, X) { X.launch({ mode: 'boss', themes: ['boss'], diff: 3, n: 10, dur: 90 }); },
+    boss: function (el, X) { X.launch({ mode: 'boss', themes: ['boss'], diff: 3, n: 10, dur: X.DUR }); },
     deck: function (el, X) { openDeck(X, el.dataset.d, el.dataset.t || null, false); X.SFX.tap(); X.go('deck'); },
     fcth: function (el, X) { var fc = X.ui.fc; openDeck(X, fc.d, el.dataset.t || null, fc.list); X.SFX.tap(); X.go('deck'); },
     fclist: function (el, X) { X.ui.fc.list = !X.ui.fc.list; X.SFX.tap(); X.go('deck'); },

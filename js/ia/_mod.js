@@ -21,8 +21,8 @@
       { id: 'boss', name: 'Boss final', emoji: '👑', col: '#FF8B80', boss: true } // hors parties rapides et sur mesure
     ],
     diff: ['', 'Débutant', 'Initié', 'Insider'],
-    dur: 45,                                   // secondes par question : il y a plus à lire que dans le jeu Italie
-    durs: [[30, '30 s ⚡'], [45, '45 s'], [90, '90 s 🧘']],
+    dur: 0,                                    // pas de chrono : on prend le temps de lire et de réfléchir (le jeu Italie garde le sien)
+    durs: [],
     reveal: 600000,                            // on laisse le temps de lire l'explication : pas de passage automatique avant 10 min
     sr: [10, 1440, 4320, 10080],               // répétition espacée : une question ratée revient après 10 min, puis 1, 3 et 7 jours après chaque réussite
     grilles: {
