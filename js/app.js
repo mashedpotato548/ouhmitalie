@@ -27,7 +27,7 @@
   var DIFF = MOD ? MOD.diff : ['', 'Facile', 'Moyen', 'Difficile'], STARS = ['', '★☆☆', '★★☆', '★★★'];
   var BUILTIN = { ali: 'Ali', simo: 'Simo', mona: 'Mona' }, ORDER = ['ali', 'simo', 'mona'];
   var EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🐵', '🦄', '🐯', '🐨', '🐙', '🦉', '🤠', '😎'];
-  var VERSION = 11, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
+  var VERSION = 12, REVEAL_MAX = MOD ? MOD.reveal : 45000, ONLINE_MS = 12000, DEAD_MS = 30 * 60000;
 
   var DUR = MOD ? MOD.dur : 20, DURS = MOD ? MOD.durs : [[12, '12 s ⚡'], [20, '20 s'], [30, '30 s 🧘']]; // durée 0 : pas de chrono, on prend le temps de répondre
   var SR = MOD ? MOD.sr : null; // répétition espacée : délais (en minutes) avant qu'une question ratée revienne, puis après chaque réussite
@@ -240,7 +240,14 @@
   function order(qi) {
     var q = OUH.byId[g.qs[qi]];
     if (q.f === 'vf') return q.a[0] === 'Vrai' ? [0, 1] : [1, 0]; // toujours « Vrai » puis « Faux »
-    return shuffle([0, 1, 2, 3], rng(g.gid + ':' + qi));
+    return shuffle(q.a.map(function (x, i) { return i; }), rng(g.gid + ':' + qi)); // 4 réponses (Italie) ou 2 (module IA)
+  }
+  function words(m, ask) { // mots techniques expliqués (module IA) : pendant la question, seulement ceux qui ne donnent pas la réponse
+    // ask : true = pendant la question (mots marqués « q ») ; 'all' = tous, repliés ; false = tous, dépliés
+    var L = (m || []).filter(function (x) { return ask !== true || x[2] === 'q'; });
+    if (!L.length) return '';
+    var li = L.map(function (x) { return '<li><b>' + esc(x[0]) + '</b> : ' + esc(x[1]) + '</li>'; }).join('');
+    return ask ? '<details class="words"><summary>📖 ' + (ask === true ? 'Un mot inconnu ?' : 'Les mots (' + L.length + ')') + '</summary><ul>' + li + '</ul></details>' : '<div class="fact words"><b>📖 Les mots</b><ul>' + li + '</ul></div>';
   }
   function isRv(qi) { return !!(g && g.rv && g.rv.indexOf(qi) >= 0); } // question qui revient en révision : on l'affiche reformulée
   function solution(q) { // la bonne réponse, en clair
@@ -467,7 +474,7 @@
 
   /* ---------- outils offerts aux écrans d'un module (OUH.ext) ---------- */
   var X = {
-    ui: ui, esc: esc, fmt: fmt, lire: lire, SFX: SFX, buzz: buzz, shuffle: shuffle, now: now, THEMES: THEMES, PLAYT: PLAYT, THEME: THEME, DIFF: DIFF, DUR: DUR, SR: SR,
+    ui: ui, words: words, esc: esc, fmt: fmt, lire: lire, SFX: SFX, buzz: buzz, shuffle: shuffle, now: now, THEMES: THEMES, PLAYT: PLAYT, THEME: THEME, DIFF: DIFF, DUR: DUR, SR: SR,
     me: function () { return my; }, stats: function () { return stats(my.pid); }, due: function () { return missed(); },
     save: function (st) { LS.set('st.' + my.pid, st); },
     gain: function (st, pts) { // des lires gagnées hors partie (fiches, réunions, pitchs) : même passeport, mêmes rangs
@@ -589,16 +596,16 @@
       else res = '<div class="result bad"><b>' + (mine.c < 0 ? '⏰ Trop tard !' : '✗ Raté !') + '</b>' + (puzzle ? '' : '<small>La bonne réponse : ' + esc(q.a[0]) + '</small>') + '</div>';
       var rdy = my.rdy >= qi, waiting = notReady().map(nameOf);
       var auto = Math.max(0, Math.ceil((REVEAL_MAX - (now() - (ui.rev[g.gid + ':' + g.seq] || now()))) / 1000));
-      under = res + '<div class="fact"><b>' + (MOD ? '💡 L\'explication' : '💡 Le savais-tu ?') + '</b><p>' + esc(q.e) + '</p></div>' +
+      under = res + words(q.m, false) + '<div class="fact"><b>' + (MOD ? '💡 L\'explication' : '💡 Le savais-tu ?') + '</b><p>' + esc(q.e) + '</p></div>' +
         (q.r ? '<div class="fact say"><b>💬 Comment le dire en réunion</b><p>« ' + esc(q.r) + ' »</p></div>' : '') +
-        (MOD && q.gl && MOD.grilles[q.gl] ? '<p class="fil">🧵 Fil rouge : ' + MOD.grilles[q.gl] + '</p>' : '');
+        '';
       next = rdy ? '<p class="waitmsg">👍 On attend ' + esc(waiting.join(', ') || '…') + (auto < 60 ? ' <small>(suite auto dans ' + auto + ' s)</small>' : '') + '</p>'
         : '<button class="btn big primary" data-act="ready"><span>' + (qi + 1 >= n ? 'Voir le classement 🏆' : 'Question suivante ➜') + '</span></button>';
     } else if (mine) {
       under = '<p class="waitmsg">🔒 Réponse verrouillée — on attend ' + (g.cfg.dur ? 'les autres…' : esc(activePids().filter(function (p) { return !ansOf(p, qi); }).map(nameOf).join(', ') || 'les autres') + '…') + '</p>' +
         (!g.cfg.dur && now() - (ui.waitAt = ui.waitAt && ui.waitAt.k === g.gid + ':' + qi ? ui.waitAt : { k: g.gid + ':' + qi, t: now() }).t > 20000 ? '<button class="btn" data-act="skipwait"><span>Voir la réponse sans attendre</span></button>' : '');
     } else {
-      under = dbl ? '<p class="x2hint">⭐ Question double : les points comptent ×2 !</p>' : '';
+      under = (dbl ? '<p class="x2hint">⭐ Question double : les points comptent ×2 !</p>' : '') + words(q.m, true);
     }
     var qcls = text.length > 150 ? ' longq' : '';
     if (reveal) return [bar,

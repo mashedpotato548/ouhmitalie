@@ -65,14 +65,14 @@
   function lobby(X) {
     var S = stages(X), nx = nextStage(S), doneN = S.filter(function (s) { return s.done; }).length;
     var st = X.stats(), due = X.due().length, now = X.now(), soon = 0;
-    Object.keys(st.sr || {}).forEach(function (id) { var t = st.sr[id][1]; if (t > now && (!soon || t < soon)) soon = t; });
+    Object.keys(st.sr || {}).forEach(function (id) { if (!OUH.byId[id]) return; var t = st.sr[id][1]; if (t > now && (!soon || t < soon)) soon = t; });
     var tile = function (act, attrs, title, small, off) { return '<button class="btn" data-act="' + act + '"' + (attrs || '') + (off ? ' disabled' : '') + '><span>' + title + '</span><small>' + small + '</small></button>'; };
     return '<button class="btn big primary" data-act="go" data-s="parcours"><span>🧭 Parcours</span><small>' + (nx ? 'à suivre : ' + nx.t.name + ' · ' + X.DIFF[nx.d] : 'parcours terminé 🎓') + ' · ' + doneN + '/' + S.length + '</small></button>' +
       '<div class="row">' + tile('quick', '', '⚡ Partie rapide', '10 questions · tous les thèmes') +
       tile('revise', '', '🔁 Révisions', due ? due + ' à revoir, reformulée' + (due > 1 ? 's' : '') : soon ? 'prochaine ' + when(soon, now) : 'rien à réviser', !due) + '</div>' +
       '<div class="row">' + tile('go', ' data-s="reunions"', '🤝 Réunion', SIMS.length + ' simulations') + tile('go', ' data-s="pitchs"', '🚩 Démonte le pitch', PITCHS.length + ' pitchs piégés') + '</div>' +
       '<div class="row">' + tile('go', ' data-s="fiches"', '🗂️ Fiches', GLOSS.length + ' termes et repères') + tile('go', ' data-s="carte"', '🗺️ Carte des liens', LIENS.length + ' enchaînements expliqués') + '</div>' +
-      '<div class="row">' + tile('boss', '', '👑 Boss final', 'les 5 thèmes mélangés') + tile('custom', '', '🎛️ Sur mesure', 'thèmes, niveau, nombre') + '</div>';
+      '<div class="row">' + tile('boss', '', '👑 Boss final', 'tous les thèmes · niveau ' + X.DIFF[3]) + tile('custom', '', '🎛️ Sur mesure', 'thèmes, niveau, nombre') + '</div>';
   }
 
   /* ---------- fiches ---------- */
@@ -93,9 +93,10 @@
       ['fdecks', 'actions', decks + (CHRONO.length ? '<button class="btn deckbtn" data-act="go" data-s="chrono"><span>🗓️ Chronologie</span><small>' + CHRONO.length + ' moments clés, et pourquoi ils ont compté</small></button>' : '')],
       ['fhint', 'panel', '<p class="hint">Une fiche : tu lis le recto, tu réponds dans ta tête, tu retournes. « Je sais » la range, « À revoir » la fait revenir en fin de paquet. Les chiffres sont des ordres de grandeur datés : à vérifier, ça bouge vite.</p>']];
   }
-  function cardBack(d, x) {
-    if (d === 'idees') return '<p>' + esc(x.d) + '</p><p class="say">💬 « ' + esc(x.r) + ' »</p>';
-    return '<p>' + esc(x.d) + '</p>' + (x.x ? '<p class="fx">' + (d === 'odg' ? '👉 ' : '💡 ') + esc(x.x) + '</p>' : '');
+  function cardBack(d, x, X) { // la carte est un bouton : les mots y sont affichés dépliés
+    var w = X.words(x.m, false);
+    if (d === 'idees') return '<p>' + esc(x.d) + '</p><p class="say">💬 « ' + esc(x.r) + ' »</p>' + w;
+    return '<p>' + esc(x.d) + '</p>' + (x.x ? '<p class="fx">' + (d === 'odg' ? '👉 ' : '💡 ') + esc(x.x) + '</p>' : '') + w;
   }
   function viewDeck(X) {
     var fc = X.ui.fc; if (!fc || !DECKS[fc.d]) return viewFiches(X);
@@ -108,7 +109,7 @@
     }
     if (fc.list) {
       secs.push(['flist' + (fc.th || ''), 'panel', '<p class="hint">' + items.length + ' ' + D.unit + ' · touche une ligne pour l\'ouvrir.</p>' + items.map(function (x) {
-        return '<details class="gl"><summary>' + (known[fcKey(fc.d, x)] ? '✓ ' : '') + esc(x.t) + '</summary>' + cardBack(fc.d, x) + '</details>';
+        return '<details class="gl"><summary>' + (known[fcKey(fc.d, x)] ? '✓ ' : '') + esc(x.t) + '</summary>' + cardBack(fc.d, x, X) + '</details>';
       }).join('')]);
       return secs;
     }
@@ -121,7 +122,7 @@
     secs.push(['fprog', 'fprog', '<div class="bar"><i style="width:' + Math.round(100 * fc.i / fc.ord.length) + '%"></i></div><p class="hint">' + (fc.i + 1) + '/' + fc.ord.length + ' · ' + k + ' acquis</p>']);
     secs.push(['fcard' + fc.i, 'fwrap', '<button class="fcard' + (fc.flip ? ' flip' : '') + '" data-act="flip">' +
       '<small>' + (th ? th.emoji + ' ' + th.name : D.emoji + ' ' + D.name) + '</small><b>' + (fc.d === 'idees' ? '« ' + esc(x.t) + ' »' : esc(x.t)) + '</b>' +
-      (fc.flip ? cardBack(fc.d, x) : '<i>' + D.front + '<br>Touche pour retourner</i>') + '</button>']);
+      (fc.flip ? cardBack(fc.d, x, X) : '<i>' + D.front + '<br>Touche pour retourner</i>') + '</button>']);
     secs.push(['fbtn', 'actions', fc.flip
       ? '<div class="row"><button class="btn" data-act="fcnext" data-k="0"><span>🔁 À revoir</span></button><button class="btn primary" data-act="fcnext" data-k="1"><span>✓ Je sais</span></button></div>'
       : '<button class="btn primary" data-act="flip"><span>Retourner la fiche</span></button>']);
@@ -130,7 +131,7 @@
   function viewChrono(X) {
     return [top('fiches', '🗓️ Chronologie'),
       ['chr', 'panel', '<p class="hint">Les moments qui ont fait basculer le secteur. Dates à l\'année près ; à vérifier, ça bouge vite.</p><ol class="tl">' + CHRONO.map(function (c) {
-        return '<li><span class="tl-y">' + esc(String(c.y)) + '</span><div><b>' + esc(c.t) + '</b><p>' + esc(c.d) + '</p></div></li>';
+        return '<li><span class="tl-y">' + esc(String(c.y)) + '</span><div><b>' + esc(c.t) + '</b><p>' + esc(c.d) + '</p>' + X.words(c.m, 'all') + '</div></li>';
       }).join('') + '</ol>']];
   }
   /* ---------- carte des liens ---------- */
@@ -165,7 +166,7 @@
   function viewReunions(X) {
     var best = X.stats().sim || {};
     return [top('lobby', '🤝 Simulations de réunion'),
-      ['rintro', 'panel', '<p class="hint">Un dialogue, des répliques au choix. La plus précise te rend crédible ; la plus tentante est souvent celle qui sonne « expert » sans l\'être.</p>'],
+      ['rintro', 'panel', '<p class="hint">Un dialogue, deux répliques possibles à chaque fois : l\'une te rend crédible, l\'autre sonne « expert » sans l\'être.</p>'],
       ['rlist', 'actions', SIMS.map(function (s) {
         var w = WHO[s.who] || ['🗣️', ''];
         return '<button class="btn simbtn" data-act="sim" data-id="' + s.id + '"><span>' + w[0] + ' ' + esc(s.t) + '</span><small>' + w[1] + ' · ' + s.steps.length + ' répliques' + (best[s.id] != null ? ' · crédibilité ' + best[s.id] + ' %' : '') + '</small></button>';
@@ -186,18 +187,18 @@
       return secs;
     }
     var stp = s.steps[sm.i], picked = sm.pick != null;
-    secs.push(['rg', 'simhead', '<div class="gauge"><span>Crédibilité</span><div class="bar"><i style="width:' + pct(sm.score, sm.i + (picked ? 1 : 0)) + '%"></i></div><b>' + (sm.i + 1) + '/' + n + '</b></div>' + (sm.i === 0 ? '<p class="ctx">' + esc(s.ctx) + '</p>' : '')]);
+    secs.push(['rg', 'simhead', '<div class="gauge"><span>Crédibilité</span><div class="bar"><i style="width:' + pct(sm.score, sm.i + (picked ? 1 : 0)) + '%"></i></div><b>' + (sm.i + 1) + '/' + n + '</b></div>' + (sm.i === 0 ? '<p class="ctx">' + esc(s.ctx) + '</p>' + X.words(s.m, 'all') : '')]);
     secs.push(['rs' + sm.i, 'bubble', '<small>' + w[0] + ' ' + w[1] + '</small><p>« ' + esc(stp.say) + ' »</p>']);
     secs.push(['ro' + sm.i, 'answers long sim', sm.ord.map(function (oi, i) {
       var o = stp.o[oi], cls = 'ans a' + i;
       if (picked) cls += o.s === 2 ? ' good' : oi === sm.pick ? (o.s === 1 ? ' mid' : ' bad') : ' dim';
       if (picked && oi === sm.pick) cls += ' sel';
-      return '<button class="' + cls + '" data-act="simpick" data-o="' + oi + '"' + (picked ? ' disabled' : '') + '><span class="letter">' + 'ABC'[i] + '</span><span class="txt">' + esc(o.t) + '</span></button>';
+      return '<button class="' + cls + '" data-act="simpick" data-o="' + oi + '"' + (picked ? ' disabled' : '') + '><span class="letter">' + 'AB'[i] + '</span><span class="txt">' + esc(o.t) + '</span></button>';
     }).join('')]);
     var mine = picked ? stp.o[sm.pick] : null, best = stp.o.filter(function (o) { return o.s === 2; })[0];
     // les deux blocs existent dès le départ (vides) : l'écran ne saute pas quand on choisit
-    secs.push(['rf' + sm.i, 'under', !picked ? '' : '<div class="result ' + (mine.s === 2 ? 'good' : 'bad') + '"><b>' + (mine.s === 2 ? '✓ La plus crédible' : mine.s === 1 ? '≈ Correct, mais il y avait mieux' : '✗ Ça te décrédibilise') + '</b></div>' +
-        '<div class="fact"><b>Ta réplique</b><p>' + esc(mine.fb) + '</p></div>' + (mine.s === 2 ? '' : '<div class="fact say"><b>💬 La meilleure réplique</b><p>' + esc(best.fb) + '</p></div>')]);
+    secs.push(['rf' + sm.i, 'under', !picked ? '' : '<div class="result ' + (mine.s === 2 ? 'good' : 'bad') + '"><b>' + (mine.s === 2 ? '✓ Crédible' : mine.s === 1 ? '≈ Correct, mais il y avait mieux' : '✗ Ça te décrédibilise') + '</b></div>' +
+        '<div class="fact"><b>Ta réplique</b><p>' + esc(mine.fb) + '</p></div>' + (mine.s === 2 ? '' : '<div class="fact say"><b>💬 La bonne réplique</b><p>« ' + esc(best.t) + ' »</p><p>' + esc(best.fb) + '</p></div>') + X.words(stp.m, false)]);
     secs.push(['rn' + sm.i, 'next', !picked ? '' : '<button class="btn big primary" data-act="simnext"><span>' + (sm.i + 1 >= n ? 'Voir ma crédibilité 🏁' : 'Suite ➜') + '</span></button>']);
     return secs;
   }
@@ -214,7 +215,7 @@
   function viewPitch(X) {
     var pt = X.ui.pit, p = pt && byId(PITCHS, pt.id); if (!p) return viewPitchs(X);
     var secs = [top('pitchs', '🚩 ' + esc(p.n))], found = 0;
-    secs.push(['ph', 'panel', '<p class="ctx"><b>' + esc(p.n) + '</b>, ' + esc(p.tag) + '.</p><p class="hint">' + (pt.done ? 'Les 3 phrases à démonter, et la question à poser à chaque fois.' : 'Touche les 3 phrases fausses ou douteuses.') + '</p>']);
+    secs.push(['ph', 'panel', '<p class="ctx"><b>' + esc(p.n) + '</b>, ' + esc(p.tag) + '.</p>' + X.words(p.m, 'all') + '<p class="hint">' + (pt.done ? 'Les 3 phrases à démonter, et la question à poser à chaque fois.' : 'Touche les 3 phrases fausses ou douteuses.') + '</p>']);
     secs.push(['pl', 'plines', p.lines.map(function (l, i) {
       var sel = pt.sel.indexOf(i) >= 0, cls = 'pline' + (sel ? ' sel' : ''), extra = '';
       if (pt.done) {
@@ -241,7 +242,7 @@
       if (!s.open) { X.toast(s.n < 3 ? 'Cette étape n\'a pas encore de questions.' : 'Valide d\'abord l\'étape précédente.'); return; }
       X.launch({ mode: 'parcours', themes: [s.t.id], diff: s.d, n: 10, dur: X.DUR, sg: s.key });
     },
-    boss: function (el, X) { X.launch({ mode: 'boss', themes: ['boss'], diff: 3, n: 10, dur: X.DUR }); },
+    boss: function (el, X) { X.launch({ mode: 'boss', themes: X.PLAYT.map(function (t) { return t.id; }), diff: 3, n: 12, dur: X.DUR }); }, // l'examen final : les questions Insider de tous les thèmes
     deck: function (el, X) { openDeck(X, el.dataset.d, el.dataset.t || null, false); X.SFX.tap(); X.go('deck'); },
     fcth: function (el, X) { var fc = X.ui.fc; openDeck(X, fc.d, el.dataset.t || null, fc.list); X.SFX.tap(); X.go('deck'); },
     fclist: function (el, X) { X.ui.fc.list = !X.ui.fc.list; X.SFX.tap(); X.go('deck'); },
@@ -255,7 +256,7 @@
     },
     sim: function (el, X) {
       var s = byId(SIMS, el.dataset.id); if (!s) return;
-      X.ui.sim = { id: s.id, i: 0, score: 0, pick: null, ord: X.shuffle([0, 1, 2]), log: [], gain: 0 };
+      X.ui.sim = { id: s.id, i: 0, score: 0, pick: null, ord: X.shuffle(s.steps[0].o.map(function (o, i) { return i; })), log: [], gain: 0 };
       X.SFX.go(); X.go('reunion');
     },
     simpick: function (el, X) {
@@ -267,7 +268,7 @@
     },
     simnext: function (el, X) {
       var sm = X.ui.sim, s = byId(SIMS, sm.id);
-      sm.i++; sm.pick = null; sm.ord = X.shuffle([0, 1, 2]);
+      sm.i++; sm.pick = null; sm.ord = sm.i < s.steps.length ? X.shuffle(s.steps[sm.i].o.map(function (o, i) { return i; })) : [];
       if (sm.i >= s.steps.length) { // fin : on garde le meilleur score, et seule la progression rapporte des lires
         var st = X.stats(), p = Math.round(100 * sm.score / (2 * s.steps.length)), old = (st.sim || {})[s.id] || 0;
         st.sim = st.sim || {};

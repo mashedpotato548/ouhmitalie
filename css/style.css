@@ -402,3 +402,13 @@ div.ans.pzr { cursor: default; }
 .pzcols .ans .letter { flex: none; width: 26px; height: 26px; min-width: 26px; font-size: 13px; border-radius: 8px; }
 .pzcols .ans .txt { overflow-wrap: break-word; word-break: normal; -webkit-hyphens: auto; hyphens: auto; }
 @media (max-width: 359px) { .pzcols .ans { font-size: 13px; padding-left: 5px; gap: 6px; } .pzcols .ans .letter { width: 22px; height: 22px; min-width: 22px; font-size: 12px; } }
+
+/* v12 — module IA : mots techniques expliqués */
+.fact.words { border-left-color: #9CC4FF; }
+.words ul { margin: 4px 0 0; padding: 0 0 0 2px; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.words li { font-size: 14.5px; line-height: 1.38; font-weight: 700; } .words li b { font-weight: 900; }
+details.words { margin-top: 8px; background: var(--paper); border: 2px solid var(--hair, #E6DCC8); border-radius: 12px; padding: 8px 12px; user-select: text; -webkit-user-select: text; }
+details.words summary { font-weight: 900; font-size: 14.5px; cursor: pointer; color: var(--ink); }
+details.words[open] summary { margin-bottom: 2px; }
+.fcard .words { margin-top: 2px; } .fcard .words li { font-size: 14px; }
+.tl details.words { margin-top: 6px; padding: 6px 10px; }
